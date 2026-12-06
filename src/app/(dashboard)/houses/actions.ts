@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { findAttachedContract } from '@/lib/houseContract'
+import { leaseSelect } from '@/lib/houseContract'
+import { resolveLeases } from '@/lib/leaseRules'
 import { assertOwned } from '@/lib/ownership'
 import { isForeignKeyError } from '@/lib/prismaErrors'
 import { requireUserId } from '@/lib/requireUserId'
@@ -32,8 +33,11 @@ async function resolveHouseStatus(
   formData: FormData
 ): Promise<HouseStatus> {
   if (houseId) {
-    const attached = await findAttachedContract(houseId, userId)
-    if (attached) return 'RENTED'
+    const house = await prisma.house.findFirst({
+      where: { id: houseId, userId },
+      select: { status: true, contracts: { select: leaseSelect } },
+    })
+    if (house && resolveLeases(house.contracts, house.status === 'RENTED').current) return 'RENTED'
   }
 
   const requested = formData.get('status') as HouseStatus

@@ -1,6 +1,6 @@
-import { prisma } from '@/lib/prisma'
+import { daysUntil } from '@/lib/leaseRules'
+import { getPortfolio } from '@/lib/portfolio'
 
-const DAY_MS = 24 * 60 * 60 * 1000
 const MAX_ROWS = 3
 
 export type RunningContract = {
@@ -27,16 +27,17 @@ function initials(name: string) {
 }
 
 function monthsBetween(from: Date, to: Date) {
-  let months = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth())
-  if (to.getDate() < from.getDate()) months -= 1
+  let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth())
+  if (to.getUTCDate() < from.getUTCDate()) months -= 1
   return months
 }
 
-function remainingLabel(now: Date, end: Date) {
-  const days = Math.ceil((end.getTime() - now.getTime()) / DAY_MS)
-  if (days <= 1) return 'Termina hoy'
+function remainingLabel(today: Date, end: Date) {
+  const days = daysUntil(end, today)
+  if (days <= 0) return 'Termina hoy'
+  if (days === 1) return 'Termina mañana'
   if (days < 31) return `Quedan ${days} días`
-  const months = Math.max(1, monthsBetween(now, end))
+  const months = Math.max(1, monthsBetween(today, end))
   return months === 1 ? 'Queda 1 mes' : `Quedan ${months} meses`
 }
 
@@ -47,55 +48,34 @@ const money = new Intl.NumberFormat('es-MX', {
 })
 
 /**
- * Web home "Contratos en curso": active contracts that haven't passed their
- * end date (past-due ones live in the attention queue), closest to ending first.
+ * Web home "Contratos en curso": contracts in force today (ended ones live in
+ * the attention queue), closest to ending first.
  */
 export async function getRunningContracts(
   userId: string
 ): Promise<{ total: number; rows: RunningContract[] }> {
-  const now = new Date()
-  const where = { userId, status: 'ACTIVE' as const, expirationDate: { gte: now } }
+  const { today, houses } = await getPortfolio(userId)
+  const running = houses
+    .filter((h) => h.leases.state === 'vigente')
+    .map((h) => ({ house: h, c: h.leases.current! }))
+    .sort((a, b) => a.c.expirationDate.getTime() - b.c.expirationDate.getTime())
 
-  const [total, contracts] = await Promise.all([
-    prisma.contract.count({ where }),
-    prisma.contract.findMany({
-      where,
-      select: {
-        id: true,
-        houseId: true,
-        startDate: true,
-        expirationDate: true,
-        deadline: true,
-        rentPrice: true,
-        tenant: { select: { fullName: true } },
-        house: { select: { name: true, street: true, number: true } },
-      },
-      orderBy: { expirationDate: 'asc' },
-      take: MAX_ROWS,
-    }),
-  ])
-
-  const rows = contracts.map((c) => {
+  const rows = running.slice(0, MAX_ROWS).map(({ house, c }) => {
     const term = c.expirationDate.getTime() - c.startDate.getTime()
-    const elapsed = now.getTime() - c.startDate.getTime()
-    const progress = term > 0 ? Math.min(1, Math.max(0, elapsed / term)) : 1
-    const month = Math.min(c.deadline, Math.max(1, monthsBetween(c.startDate, now) + 1))
-    const place = c.house.name?.trim() || `${c.house.street} #${c.house.number}`
-    const started = c.startDate > now
+    const elapsed = today.getTime() - c.startDate.getTime()
+    const month = Math.min(c.deadline, monthsBetween(c.startDate, today) + 1)
 
     return {
       id: c.id,
-      houseId: c.houseId,
+      houseId: house.id,
       initials: initials(c.tenant.fullName),
-      title: `${c.tenant.fullName} · ${place}`,
-      meta: `${started ? 'Aún no inicia' : `Mes ${month} de ${c.deadline}`} · ${money.format(
-        Number(c.rentPrice)
-      )}/mes`,
-      progress,
-      remaining: remainingLabel(now, c.expirationDate),
-      daysLeft: Math.max(0, Math.ceil((c.expirationDate.getTime() - now.getTime()) / DAY_MS)),
+      title: `${c.tenant.fullName} · ${house.label}`,
+      meta: `Mes ${month} de ${c.deadline} · ${money.format(Number(c.rentPrice))}/mes`,
+      progress: term > 0 ? Math.min(1, elapsed / term) : 1,
+      remaining: remainingLabel(today, c.expirationDate),
+      daysLeft: daysUntil(c.expirationDate, today),
     }
   })
 
-  return { total, rows }
+  return { total: running.length, rows }
 }

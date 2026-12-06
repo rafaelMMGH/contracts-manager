@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useMemo, useState, useSyncExternalStore, useTransition } from 'react'
 import { toast } from 'sonner'
-import { BellOff, CalendarX2, DoorOpen, FileText, FileWarning, Home, MoreHorizontal, Pencil, RefreshCw } from 'lucide-react'
+import { BellOff, DoorOpen, FileText, FileWarning, Home, MoreHorizontal, Pencil, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Roll from './Roll'
 import type {
@@ -15,10 +15,8 @@ import type {
   ContractSheetMode,
 } from '@/lib/attentionQueue'
 import {
-  markContractExpired,
   markHouseAvailable,
   moveOutTenant,
-  undoMarkContractExpired,
   undoMarkHouseAvailable,
   undoMoveOutTenant,
 } from '@/app/(dashboard)/dashboard/attentionActions'
@@ -185,7 +183,6 @@ const iconBtn =
   'flex size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/[0.05] hover:text-text-primary data-[popup-open]:bg-black/[0.05] disabled:opacity-50'
 
 function commandIcon(cmd: AttentionCommand) {
-  if (cmd.type === 'markExpired') return CalendarX2
   if (cmd.type === 'markAvailable') return Home
   if (cmd.type === 'moveOut') return DoorOpen
   if (cmd.type === 'sheet') return cmd.mode === 'edit' ? Pencil : RefreshCw
@@ -219,16 +216,6 @@ function AttentionRow({
   const mutate = (cmd: AttentionCommand) =>
     startTransition(async () => {
       try {
-        if (cmd.type === 'markExpired') {
-          const changed = await markContractExpired(cmd.contractId)
-          if (changed)
-            toast.success(`Contrato de ${item.subject} marcado como terminado`, {
-              action: {
-                label: 'Deshacer',
-                onClick: () => void undoMarkContractExpired(cmd.contractId).then(() => router.refresh()),
-              },
-            })
-        }
         if (cmd.type === 'markAvailable') {
           const changed = await markHouseAvailable(cmd.houseId)
           if (changed)
@@ -240,12 +227,12 @@ function AttentionRow({
             })
         }
         if (cmd.type === 'moveOut') {
-          const previous = await moveOutTenant(cmd.contractId)
-          if (previous)
+          const changed = await moveOutTenant(cmd.contractId)
+          if (changed)
             toast.success(`${item.contract.houseLabel} liberado; el contrato de ${item.subject} quedó cancelado`, {
               action: {
                 label: 'Deshacer',
-                onClick: () => void undoMoveOutTenant(cmd.contractId, previous).then(() => router.refresh()),
+                onClick: () => void undoMoveOutTenant(cmd.contractId).then(() => router.refresh()),
               },
             })
         }

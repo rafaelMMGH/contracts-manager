@@ -1,7 +1,8 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { attachedContractWhere } from '@/lib/houseContract'
+import { leaseSelect } from '@/lib/houseContract'
+import { resolveLeases } from '@/lib/leaseRules'
 import HousesClient from './HousesClient'
 import MobileHousesListRedirect from './MobileHousesListRedirect'
 
@@ -18,9 +19,7 @@ export default async function HousesPage() {
           select: { url: true, pathname: true, sortOrder: true },
         },
         contracts: {
-          where: attachedContractWhere,
-          select: { id: true },
-          take: 1,
+          select: leaseSelect,
         },
       },
     }),
@@ -32,7 +31,7 @@ export default async function HousesPage() {
 
   const housesForClient = houses.map(({ contracts, ...house }) => ({
     ...house,
-    hasContract: contracts.length > 0,
+    hasContract: resolveLeases(contracts, house.status === 'RENTED').current !== null,
   }))
 
   return (

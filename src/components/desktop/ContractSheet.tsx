@@ -8,6 +8,7 @@ import SlideSheet from '@/components/SlideSheet'
 import ContractFormFields from '@/app/(dashboard)/contracts/ContractFormFields'
 import { createContract, updateContract } from '@/app/(dashboard)/contracts/actions'
 import { notify } from '@/lib/toast'
+import { DAY_MS, leaseEnd, leaseToday } from '@/lib/leaseRules'
 import { cn } from '@/lib/utils'
 import type { AttentionContract, ContractSheetMode } from '@/lib/attentionQueue'
 
@@ -30,8 +31,6 @@ const SUBMIT: Record<ContractSheetMode, string> = {
 /** Quick rent changes on renewal, relative to the previous rent. */
 const ADJUSTMENTS = [0, 3, 5, 10]
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
 // Form dates are calendar days; read and print them in UTC so they never shift.
 const longDate = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -48,36 +47,28 @@ function readDraft(form: HTMLFormElement | null): Draft | null {
   }
 }
 
-/** Same rule as createContract: end = start + plazo (calendar months). */
-function endOf(start: string, months: number) {
-  const d = new Date(start)
-  if (Number.isNaN(d.getTime()) || !months) return null
-  d.setUTCMonth(d.getUTCMonth() + months)
-  return d
-}
-
-function todayUtc() {
-  const now = new Date()
-  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-}
-
 /** Live "what you're signing" line: term, end date, rent, and a retroactive start warning. */
 function Outcome({
   mode,
   draft,
+  saved,
   previousRent,
   onAdjust,
 }: {
   mode: ContractSheetMode
   draft: Draft | null
+  /** Terms being edited: an unchanged term keeps its saved end date. */
+  saved: AttentionContract['edit']
   previousRent: number | null
   onAdjust: (pct: number) => void
 }) {
   if (!draft) return null
   const start = new Date(draft.start)
-  const end = endOf(draft.start, draft.months)
-  if (Number.isNaN(start.getTime()) || !end) return null
-  const daysAgo = Math.round((todayUtc() - start.getTime()) / DAY_MS)
+  if (Number.isNaN(start.getTime()) || !draft.months) return null
+  const unchanged =
+    mode === 'edit' && saved?.startDate === draft.start && Number(saved.deadline) === draft.months
+  const end = unchanged && saved.endDate ? new Date(saved.endDate) : leaseEnd(start, draft.months)
+  const daysAgo = Math.round((leaseToday().getTime() - start.getTime()) / DAY_MS)
   const change =
     previousRent && draft.rent && draft.rent !== previousRent
       ? Math.round(((draft.rent - previousRent) / previousRent) * 1000) / 10
@@ -186,11 +177,18 @@ export default function ContractSheet({
     const fd = new FormData(e.currentTarget)
     startTransition(async () => {
       try {
-        if (mode === 'edit' && contract?.contractId) {
-          await updateContract(contract.contractId, fd)
+        const editing = mode === 'edit' && contract?.contractId
+        const result = editing
+          ? await updateContract(contract.contractId!, fd)
+          : await createContract(fd)
+        if (!result.ok) {
+          notify.error(result.error)
+          return
+        }
+        if (editing) {
           notify.updated('Contrato')
         } else {
-          const id = await createContract(fd)
+          const { id } = result
           // Next real-world step: the document to sign.
           toast.success(
             mode === 'renew' ? `Contrato de ${who} renovado` : 'Contrato creado',
@@ -248,11 +246,11 @@ export default function ContractSheet({
         >
           {mode === 'renew' ? (
             <p className="text-[13px] text-text-secondary">
-              Se crea un contrato nuevo con las mismas condiciones, empezando el día que termina el
+              Se crea un contrato nuevo con las mismas condiciones, empezando al terminar el
               anterior. El anterior queda en el historial.
             </p>
           ) : null}
-          <Outcome mode={mode} draft={draft} previousRent={previousRent} onAdjust={adjust} />
+          <Outcome mode={mode} draft={draft} saved={contract.edit} previousRent={previousRent} onAdjust={adjust} />
           <ContractFormFields
             lockedHouseId={contract.houseId}
             houses={[{ id: contract.houseId, label: contract.houseLabel }]}

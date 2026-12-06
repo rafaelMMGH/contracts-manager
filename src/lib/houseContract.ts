@@ -1,105 +1,39 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { ContractStatus } from '@prisma/client'
+import { resolveLeases } from '@/lib/leaseRules'
 
-/** Active or expired contract attached to a house (Cancelado is ignored / deleted). */
-export const ATTACHED_CONTRACT_STATUSES: ContractStatus[] = [
-  'ACTIVE',
-  'EXPIRED',
-]
-
-export const attachedContractWhere = {
-  status: { in: ATTACHED_CONTRACT_STATUSES },
-}
-
-/**
- * Prefer Activo, else Vencido. ACTIVE sorts before EXPIRED alphabetically.
- */
-export const attachedContractOrderBy = [
-  { status: 'asc' as const },
-  { expirationDate: 'asc' as const },
-]
-
-export async function findAttachedContract(houseId: string, userId?: string) {
-  return prisma.contract.findFirst({
-    where: {
-      houseId,
-      ...(userId ? { userId } : {}),
-      ...attachedContractWhere,
-    },
-    orderBy: attachedContractOrderBy,
-  })
-}
-
-/** Mark past-due Activo contracts as Vencido for a user (or one house). */
-export async function expireStaleContracts(opts: {
-  userId: string
-  houseId?: string
-  now?: Date
-}) {
-  const now = opts.now ?? new Date()
-  await prisma.contract.updateMany({
-    where: {
-      userId: opts.userId,
-      ...(opts.houseId ? { houseId: opts.houseId } : {}),
-      status: 'ACTIVE',
-      expirationDate: { lt: now },
-    },
-    data: { status: 'EXPIRED' },
-  })
-}
+/** What the lease rules need from each contract. */
+export const leaseSelect = {
+  id: true,
+  status: true,
+  startDate: true,
+  expirationDate: true,
+  deadline: true,
+} as const
 
 /**
- * System-owned house status around contracts:
- * - Has Activo/Vencido → Rentado
- * - No contract + was Rentado → Disponible
- * - Mantenimiento without contract stays until the user clears it
+ * The saved property status after a lease change: Rentado while a lease runs on
+ * it, Disponible once none does. Mantenimiento without a lease stays.
  */
 export async function syncHouseStatusFromContracts(
   houseId: string,
-  userId: string
+  userId: string,
+  db: Prisma.TransactionClient = prisma
 ) {
-  const house = await prisma.house.findFirst({
+  const house = await db.house.findFirst({
     where: { id: houseId, userId },
-    select: { id: true, status: true },
+    select: { status: true, contracts: { select: leaseSelect } },
   })
   if (!house) return
 
-  const attached = await findAttachedContract(houseId, userId)
-
-  if (attached) {
-    if (house.status !== 'RENTED') {
-      await prisma.house.update({
-        where: { id: houseId },
-        data: { status: 'RENTED' },
-      })
-    }
-    return
-  }
-
-  if (house.status === 'RENTED') {
-    await prisma.house.update({
-      where: { id: houseId },
-      data: { status: 'AVAILABLE' },
-    })
-  }
+  const { current } = resolveLeases(house.contracts, house.status === 'RENTED')
+  if (current && house.status !== 'RENTED')
+    await db.house.update({ where: { id: houseId }, data: { status: 'RENTED' } })
+  if (!current && house.status === 'RENTED')
+    await db.house.update({ where: { id: houseId }, data: { status: 'AVAILABLE' } })
 }
 
-export function contractStatusFromExpiration(
-  expirationDate: Date,
-  now = new Date()
-): 'ACTIVE' | 'EXPIRED' {
-  return expirationDate.getTime() > now.getTime() ? 'ACTIVE' : 'EXPIRED'
-}
-
-/**
- * YYYY-MM-DD for a stored contract date. Contract dates are saved from a
- * "YYYY-MM-DD" form value, which `new Date()` reads as UTC midnight, so they
- * are read back in UTC. Local getters shift them a day early west of UTC
- * (e.g. Mexico), and re-saving an edit would move the contract a day.
- */
+/** YYYY-MM-DD for a lease date. Lease dates are UTC midnight, so they are read in UTC. */
 export function toLocalDateStr(date: Date) {
-  const y = date.getUTCFullYear()
-  const m = String(date.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(date.getUTCDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return date.toISOString().slice(0, 10)
 }

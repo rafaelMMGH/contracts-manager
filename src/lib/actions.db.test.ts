@@ -20,11 +20,17 @@ vi.mock('@vercel/blob', () => ({
   del: async (paths: string[]) => void state.deletedBlobs.push(...paths),
 }))
 
-import { createContract, updateContract } from '@/app/(dashboard)/contracts/actions'
+import { cancelContract, createContract, updateContract } from '@/app/(dashboard)/contracts/actions'
+import { moveOutTenant, undoMoveOutTenant } from '@/app/(dashboard)/dashboard/attentionActions'
 import { createHouse, deleteHouse, updateHouse } from '@/app/(dashboard)/houses/actions'
 import { deleteOwner } from '@/app/(dashboard)/owners/actions'
 import { deleteTenant } from '@/app/(dashboard)/tenants/actions'
+import { getAttentionItems } from '@/lib/attentionQueue'
+import { getContractsIndex } from '@/lib/contractsIndex'
+import { getDesktopKpis } from '@/lib/desktopKpis'
+import { leaseEnd, leaseToday, plusDays, renewalStart } from '@/lib/leaseRules'
 import { loginLimiter } from '@/lib/loginLimit'
+import { getMobileHouses } from '@/lib/mobileHouses'
 import { prisma } from '@/lib/prisma'
 import { hitRateLimit } from '@/lib/rateLimit'
 
@@ -52,11 +58,17 @@ function form(values: Record<string, string>) {
   return fd
 }
 
-const lease = (houseId: string, tenantId: string) =>
+const lease = (houseId: string, tenantId: string, startDate = '2030-01-01', deadline = '12') =>
   form({
-    houseId, tenantId, startDate: '2030-01-01', deadline: '12', startDateDay: '1',
+    houseId, tenantId, startDate, deadline, startDateDay: '1',
     rentPrice: '5000', depositPrice: '5000', witnessName: 'A', witness2Name: 'B',
   })
+
+async function sign(...args: Parameters<typeof lease>) {
+  const result = await createContract(lease(...args))
+  if (!result.ok) throw new Error(result.error)
+  return result.id
+}
 
 const houseForm = (ownerId: string) =>
   form({ ownerId, name: 'Casa', ...address, latitude: '16.7', longitude: '-93.1', propertyType: 'RESIDENTIAL', status: 'AVAILABLE' })
@@ -76,7 +88,7 @@ describe.skipIf(!url)('account safety (database)', () => {
     await expect(createContract(lease(me.houseId, other.tenantId))).rejects.toThrow('no encontrado')
     await expect(createContract(lease('', me.tenantId))).rejects.toThrow('no encontrado')
 
-    const id = await createContract(lease(me.houseId, me.tenantId))
+    const id = await sign(me.houseId, me.tenantId)
     await expect(updateContract(id, lease(other.houseId, me.tenantId))).rejects.toThrow('no encontrado')
 
     expect(await prisma.contract.count({ where: { userId: me.userId } })).toBe(1)
@@ -92,7 +104,7 @@ describe.skipIf(!url)('account safety (database)', () => {
   })
 
   it('keeps the photos when a property with cancelled leases is not deleted', async () => {
-    const id = await createContract(lease(me.houseId, me.tenantId))
+    const id = await sign(me.houseId, me.tenantId)
     await prisma.contract.update({ where: { id }, data: { status: 'CANCELLED' } })
     await prisma.house.update({ where: { id: me.houseId }, data: { status: 'AVAILABLE' } })
 
@@ -131,5 +143,91 @@ describe.skipIf(!url)('account safety (database)', () => {
     expect(await hitRateLimit(key, 1, 1)).toBe(false)
     await new Promise((r) => setTimeout(r, 1100))
     expect(await hitRateLimit(key, 1, 1)).toBe(true)
+  })
+})
+
+describe.skipIf(!url)('lease lifecycle (database)', () => {
+  const today = leaseToday()
+  const day = (offset: number) => plusDays(today, offset).toISOString().slice(0, 10)
+  let me: Awaited<ReturnType<typeof account>>
+
+  beforeEach(async () => {
+    me = await account()
+    state.userId = me.userId
+  })
+
+  const houseStatus = async () =>
+    (await prisma.house.findUniqueOrThrow({ where: { id: me.houseId } })).status
+  const states = async () =>
+    Object.fromEntries((await getContractsIndex(me.userId)).rows.map((r) => [r.id, r.state]))
+
+  it('does not count a renewal signed early until it starts', async () => {
+    const current = await sign(me.houseId, me.tenantId, day(-330))
+    const before = await getDesktopKpis(me.userId)
+    expect(before[0].value).toBe('$5,000')
+    expect((await getAttentionItems(me.userId)).map((i) => i.kind)).toEqual(['expiring'])
+
+    const row = await prisma.contract.findUniqueOrThrow({ where: { id: current } })
+    const next = await sign(me.houseId, me.tenantId, renewalStart(row).toISOString().slice(0, 10))
+    const after = await getDesktopKpis(me.userId)
+    expect(after[0].value).toBe('$5,000')
+    expect(after[2].value).toBe('1')
+    expect(await getAttentionItems(me.userId)).toEqual([])
+    expect(await states()).toEqual({ [current]: 'vigente', [next]: 'proximo' })
+    const [mobile] = await getMobileHouses(me.userId)
+    expect(mobile).toMatchObject({ contractId: current, contractState: 'vigente', isPorVencer: false })
+
+    // Cancelling the renewal leaves the current lease alone.
+    await cancelContract(next)
+    expect(await states()).toEqual({ [current]: 'vigente' })
+    expect(await houseStatus()).toBe('RENTED')
+  })
+
+  it('frees the property when the tenant leaves after a renewal, and can undo it', async () => {
+    const first = await sign(me.houseId, me.tenantId, day(-800))
+    const row = await prisma.contract.findUniqueOrThrow({ where: { id: first } })
+    const second = await sign(me.houseId, me.tenantId, renewalStart(row).toISOString().slice(0, 10))
+    expect(await states()).toEqual({ [first]: 'terminado', [second]: 'sinRenovar' })
+    expect(await houseStatus()).toBe('RENTED')
+
+    expect(await moveOutTenant(second)).toBe(true)
+    expect(await houseStatus()).toBe('AVAILABLE')
+    expect(await getAttentionItems(me.userId)).toEqual([])
+    expect((await getMobileHouses(me.userId))[0].houseStatus).toBe('AVAILABLE')
+
+    await undoMoveOutTenant(second)
+    expect(await houseStatus()).toBe('RENTED')
+    expect((await states())[second]).toBe('sinRenovar')
+  })
+
+  it('keeps a cancelled lease as history and frees the property', async () => {
+    const id = await sign(me.houseId, me.tenantId, day(-30))
+    await cancelContract(id)
+    expect(await states()).toEqual({ [id]: 'terminado' })
+    expect(await houseStatus()).toBe('AVAILABLE')
+  })
+
+  it('rejects overlapping leases, even when saved at the same moment', async () => {
+    const saves = await Promise.all([1, 2, 3].map(() => createContract(lease(me.houseId, me.tenantId, day(0)))))
+    expect(saves.filter((r) => r.ok)).toHaveLength(1)
+    expect(saves.find((r) => !r.ok)).toMatchObject({ error: expect.stringContaining('se cruzan') })
+    expect(await prisma.contract.count({ where: { houseId: me.houseId } })).toBe(1)
+  })
+
+  it('keeps the printed end date of older leases unless their term changes', async () => {
+    const id = await sign(me.houseId, me.tenantId, '2030-01-01')
+    await prisma.contract.update({ where: { id }, data: { expirationDate: new Date('2031-01-01') } })
+    const end = async () =>
+      (await prisma.contract.findUniqueOrThrow({ where: { id } })).expirationDate
+
+    await updateContract(id, lease(me.houseId, me.tenantId, '2030-01-01'))
+    expect(await end()).toEqual(new Date('2031-01-01'))
+    await updateContract(id, lease(me.houseId, me.tenantId, '2030-01-01', '6'))
+    expect(await end()).toEqual(leaseEnd(new Date('2030-01-01'), 6))
+  })
+
+  it('returns a message for invalid values', async () => {
+    expect(await createContract(lease(me.houseId, me.tenantId, 'x'))).toMatchObject({ ok: false })
+    expect(await createContract(lease(me.houseId, me.tenantId, day(0), '0'))).toMatchObject({ ok: false })
   })
 })

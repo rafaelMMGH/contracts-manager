@@ -1,6 +1,7 @@
 'use server'
 
-import { CONTRACT_STATE_LABEL, type ContractState } from '@/lib/contractStates'
+import { CONTRACT_STATE_LABEL } from '@/lib/contractStates'
+import { getPortfolio } from '@/lib/portfolio'
 import { prisma } from '@/lib/prisma'
 import { requireUserId } from '@/lib/requireUserId'
 
@@ -10,7 +11,7 @@ export type SearchEntry = {
   label: string
   detail: string
   href: string
-  /** Houses only: no Activo contract, so the "Nuevo contrato" picker can offer it. */
+  /** Houses only: no current or upcoming lease, so the "Nuevo contrato" picker can offer it. */
   free?: boolean
   /** Houses only: where "Nuevo contrato" lands (renewal sheet when the last lease lapsed). */
   newContractHref?: string
@@ -39,36 +40,8 @@ const shortDate = new Intl.DateTimeFormat('es-MX', {
  */
 export async function getSearchIndex(): Promise<SearchEntry[]> {
   const userId = await requireUserId()
-  const now = new Date()
-  const [contracts, houses, tenants, owners] = await Promise.all([
-    prisma.contract.findMany({
-      where: { userId, status: { in: ['ACTIVE', 'EXPIRED'] } },
-      select: {
-        id: true,
-        houseId: true,
-        status: true,
-        expirationDate: true,
-        tenant: { select: { fullName: true } },
-        house: {
-          select: { name: true, street: true, number: true, owner: { select: { name: true } } },
-        },
-      },
-      orderBy: { expirationDate: 'asc' },
-    }),
-    prisma.house.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        name: true,
-        street: true,
-        number: true,
-        colony: true,
-        status: true,
-        owner: { select: { name: true } },
-        contracts: { where: { status: { in: ['ACTIVE', 'EXPIRED'] } }, select: { status: true, expirationDate: true } },
-      },
-      orderBy: { updatedAt: 'desc' },
-    }),
+  const [{ houses }, tenants, owners] = await Promise.all([
+    getPortfolio(userId),
     prisma.tenant.findMany({
       where: { userId },
       select: { id: true, fullName: true, phone: true },
@@ -81,61 +54,43 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
     }),
   ])
 
-  // Same states as the rest of the web shell (src/lib/contractStates.ts).
-  const houseById = new Map(houses.map((h) => [h.id, h]))
-  const latestEnded = new Map<string, { id: string; at: number }>()
-  for (const c of contracts) {
-    if (c.expirationDate >= now) continue
-    const prev = latestEnded.get(c.houseId)
-    if (!prev || c.expirationDate.getTime() > prev.at)
-      latestEnded.set(c.houseId, { id: c.id, at: c.expirationDate.getTime() })
-  }
-  const stateOf = (c: (typeof contracts)[number]): ContractState => {
-    if (c.status === 'ACTIVE' && c.expirationDate >= now) return 'vigente'
-    const h = houseById.get(c.houseId)
-    const inForce = h?.contracts.some((o) => o.status === 'ACTIVE' && o.expirationDate >= now)
-    return h?.status === 'RENTED' && !inForce && latestEnded.get(c.houseId)?.id === c.id
-      ? 'sinRenovar'
-      : 'terminado'
-  }
+  const contracts = houses
+    .flatMap((h) => h.contracts.filter((c) => c.status !== 'CANCELLED').map((c) => ({ c, h })))
+    .sort((a, b) => a.c.expirationDate.getTime() - b.c.expirationDate.getTime())
 
   return [
-    ...contracts.map((c) => {
-      const place = c.house.name?.trim() || `${c.house.street} #${c.house.number}`
-      const state = stateOf(c)
-      const verb = state === 'vigente' ? 'vence' : state === 'sinRenovar' ? 'venció' : 'terminó'
+    ...contracts.map(({ c, h }) => {
+      const state = h.leases.stateOf(c.id)
+      const when = {
+        proximo: `inicia ${shortDate.format(c.startDate)}`,
+        vigente: `vence ${shortDate.format(c.expirationDate)}`,
+        sinRenovar: `venció ${shortDate.format(c.expirationDate)}`,
+        terminado: `terminó ${shortDate.format(c.expirationDate)}`,
+      }[state]
       return {
         id: c.id,
         kind: 'contract' as const,
-        label: `${c.tenant.fullName} · ${place}`,
-        detail: `${c.house.owner.name} · ${CONTRACT_STATE_LABEL[state]} · ${verb} ${shortDate.format(
-          c.expirationDate
-        )}`,
-        href: `/houses/${c.houseId}`,
+        label: `${c.tenant.fullName} · ${h.label}`,
+        detail: `${h.owner.name} · ${CONTRACT_STATE_LABEL[state]} · ${when}`,
+        href: `/houses/${h.id}`,
       }
     }),
     ...houses.map((h) => {
-      const inForce = h.contracts.some((c) => c.status === 'ACTIVE' && c.expirationDate >= now)
-      const address = `${h.street} #${h.number}`
-      const name = h.name?.trim()
+      const lapsed = h.leases.state === 'sinRenovar'
       return {
         id: h.id,
         kind: 'house' as const,
-        label: name || address,
+        label: h.label,
         detail: [
-          name ? address : h.colony,
-          // Rentado whose leases have all ended reads as "Sin renovar" (see lapsedLeases).
-          h.status === 'RENTED' && h.contracts.length > 0 && !inForce
-            ? 'Sin renovar'
-            : HOUSE_STATUS[h.status],
+          h.name?.trim() ? `${h.street} #${h.number}` : h.colony,
+          lapsed ? 'Sin renovar' : HOUSE_STATUS[h.status],
         ]
           .filter(Boolean)
           .join(' · '),
         href: `/houses/${h.id}`,
-        free: !inForce,
-        // A lapsed lease is attached: renewing (tenant editable) replaces it; otherwise a blank contract.
-        newContractHref:
-          h.contracts.length > 0 ? `/houses/${h.id}?contrato=renovar` : `/houses/${h.id}?contrato=nuevo`,
+        free: lapsed || !h.leases.current,
+        // Renewing (tenant editable) follows the ended lease; otherwise a blank contract.
+        newContractHref: `/houses/${h.id}?contrato=${lapsed ? 'renovar' : 'nuevo'}`,
         owner: h.owner.name,
       }
     }),

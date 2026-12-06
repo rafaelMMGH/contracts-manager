@@ -33,7 +33,7 @@ import { deleteHouse, updateHouse } from '@/app/(dashboard)/houses/actions'
 import {
   createContract,
   updateContract,
-  deleteContract,
+  cancelContract,
 } from '@/app/(dashboard)/contracts/actions'
 import ContractFormFields from '@/app/(dashboard)/contracts/ContractFormFields'
 import { notify } from '@/lib/toast'
@@ -77,7 +77,7 @@ type MobileHouseDetailProps = {
   /** Opens a contract sheet on arrival (from `?contrato=editar|nuevo|renovar` links, e.g. the home queue). */
   initialContractSheet?: ContractSheet
   /**
-   * Prefill for "Renovar": the current contract's terms, starting the day it ends.
+   * Prefill for "Renovar": the current contract's terms, starting right after it.
    * Renewing creates a new contract; the old one stays as history.
    */
   renewDefaults?: ContractFormDefaults | null
@@ -181,8 +181,8 @@ export default function MobileHouseDetail({
     if (!house.contractId) return
     startContractTransition(async () => {
       try {
-        await deleteContract(house.contractId!)
-        notify.deleted('Contrato')
+        await cancelContract(house.contractId!)
+        notify.success('Contrato cancelado')
         setConfirmCancelContract(false)
         router.refresh()
       } catch {
@@ -211,14 +211,17 @@ export default function MobileHouseDetail({
     const fd = new FormData(e.currentTarget)
     startContractTransition(async () => {
       try {
-        if (contractSheet === 'edit' && house.contractId) {
-          await updateContract(house.contractId, fd)
-          notify.updated('Contrato')
-        } else {
-          await createContract(fd)
-          if (contractSheet === 'renew') notify.success('Contrato renovado')
-          else notify.created('Contrato')
+        const editing = contractSheet === 'edit' && house.contractId
+        const result = editing
+          ? await updateContract(house.contractId!, fd)
+          : await createContract(fd)
+        if (!result.ok) {
+          notify.error(result.error)
+          return
         }
+        if (editing) notify.updated('Contrato')
+        else if (contractSheet === 'renew') notify.success('Contrato renovado')
+        else notify.created('Contrato')
         setContractSheet(null)
         router.refresh()
       } catch {
@@ -232,7 +235,7 @@ export default function MobileHouseDetail({
 
     let action: ReactNode = null
 
-    if (house.contractStatus === 'EXPIRED' && renewDefaults) {
+    if (house.contractState === 'sinRenovar' && renewDefaults) {
       action = (
         <button
           type="button"
@@ -578,7 +581,10 @@ export default function MobileHouseDetail({
               ¿Cancelar el contrato de “{tenantLabel}”?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              El inmueble quedará libre.
+              {house.contractState === 'proximo'
+                ? 'Se eliminará, porque aún no empieza.'
+                : 'Quedará en el historial como terminado.'}{' '}
+              El inmueble quedará libre si no tiene otro contrato.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

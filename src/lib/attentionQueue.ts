@@ -1,15 +1,9 @@
-import { prisma } from '@/lib/prisma'
-import { addDays } from '@/lib/dates'
-import { attachedContractWhere } from '@/lib/houseContract'
-import { lapsedContractWhere } from '@/lib/lapsedLeases'
 import { toLocalDateStr } from '@/lib/houseContract'
+import { daysUntil, EXPIRY_WINDOW_DAYS, renewalStart } from '@/lib/leaseRules'
+import { getPortfolio } from '@/lib/portfolio'
 import type { ContractFormDefaults } from '@/app/(dashboard)/contracts/ContractFormFields'
 
-const DAY_MS = 24 * 60 * 60 * 1000
-const EXPIRY_WINDOW_DAYS = 60
-
 export type AttentionAction =
-  | { type: 'markExpired'; contractId: string }
   | { type: 'link'; href: string }
   | { type: 'markAvailable'; houseId: string }
   /** Opens the contract sheet in place; `href` is the house-page fallback. */
@@ -27,7 +21,7 @@ export type AttentionContract = {
   contractId: string | null
   /** Current terms (Editar). */
   edit: ContractFormDefaults | null
-  /** Same terms starting the day the old one ends (Renovar). */
+  /** Same terms, starting right after the old one (Renovar). */
   renew: ContractFormDefaults | null
 }
 
@@ -63,14 +57,6 @@ export type AttentionItem = {
   contract: AttentionContract
 }
 
-function houseLabel(h: { name: string | null; street: string; number: string }) {
-  return h.name?.trim() || `${h.street} #${h.number}`
-}
-
-function daysBetween(a: Date, b: Date) {
-  return Math.ceil((b.getTime() - a.getTime()) / DAY_MS)
-}
-
 const money = new Intl.NumberFormat('es-MX', {
   style: 'currency',
   currency: 'MXN',
@@ -97,84 +83,31 @@ export const contractPdfHref = (contractId: string) => `/contracts/${contractId}
 
 /**
  * Web home "Vencimientos" queue, most urgent first:
- * 1. Contracts past their expiration date on houses still rented (Activo or Vencido)
- * 2. Active contracts expiring within 60 days, soonest first
- * 3. Houses marked rented with no active or expired contract
+ * 1. Sin renovar: ended leases whose tenant is still there
+ * 2. Leases ending within 60 days without a renewal, soonest first
+ * 3. Houses marked rented with no current lease
  */
 export async function getAttentionItems(userId: string): Promise<AttentionItem[]> {
-  const now = new Date()
-  const houseSelect = { id: true, name: true, street: true, number: true } as const
-
-  const [activeContracts, orphanHouses] = await Promise.all([
-    prisma.contract.findMany({
-      where: {
-        userId,
-        OR: [
-          // Ending within the window (or past due but not yet flipped to Vencido).
-          { status: 'ACTIVE', expirationDate: { lte: addDays(now, EXPIRY_WINDOW_DAYS) } },
-          // Sin renovar: Vencido while the house is still Rentado and nothing replaced it.
-          lapsedContractWhere(now),
-        ],
-      },
-      select: {
-        id: true,
-        status: true,
-        expirationDate: true,
-        rentPrice: true,
-        depositPrice: true,
-        startDate: true,
-        startDateDay: true,
-        deadline: true,
-        witnessName: true,
-        witness2Name: true,
-        tenantId: true,
-        tenant: { select: { fullName: true } },
-        house: {
-          select: {
-            ...houseSelect,
-            owner: { select: { name: true } },
-            // To skip contracts that already have a renewal lined up.
-            contracts: { where: { status: 'ACTIVE' }, select: { id: true, expirationDate: true } },
-          },
-        },
-      },
-      orderBy: { expirationDate: 'asc' },
-    }),
-    prisma.house.findMany({
-      where: { userId, status: 'RENTED', contracts: { none: attachedContractWhere } },
-      select: { ...houseSelect, owner: { select: { name: true } } },
-      orderBy: { updatedAt: 'desc' },
-    }),
-  ])
+  const { today, houses } = await getPortfolio(userId)
 
   const expired: AttentionItem[] = []
   const expiring: AttentionItem[] = []
 
-  // Only the latest lapsed lease per house shows (older Vencido ones are history).
-  const latestExpired = new Map<string, Date>()
-  for (const c of activeContracts) {
-    if (c.status !== 'EXPIRED') continue
-    const prev = latestExpired.get(c.house.id)
-    if (!prev || c.expirationDate > prev) latestExpired.set(c.house.id, c.expirationDate)
-  }
+  for (const h of houses) {
+    const { current: c, state, upcoming } = h.leases
+    if (!c || state === 'proximo') continue
+    const days = daysUntil(c.expirationDate, today)
+    const isPast = state === 'sinRenovar'
+    if (!isPast && (upcoming.length > 0 || days > EXPIRY_WINDOW_DAYS)) continue
 
-  for (const c of activeContracts) {
-    if (c.status === 'EXPIRED' && latestExpired.get(c.house.id) !== c.expirationDate) continue
-    // Already renewed: a later Activo contract exists on the same house.
-    const renewed = c.house.contracts.some(
-      (o) => o.id !== c.id && o.expirationDate > c.expirationDate
-    )
-    if (renewed) continue
-    const days = daysBetween(now, c.expirationDate)
-    const isPast = c.expirationDate < now
-    const band = isPast ? 'expired' : bandFor(days)
-    const place = houseLabel(c.house)
+    const band = bandFor(days)
+    const place = h.label
     const stamp = c.expirationDate.toISOString()
     const tenant = c.tenant.fullName
-    const meta = `${place} · ${c.house.owner.name} · ${money.format(Number(c.rentPrice))}/mes`
-    const renew: AttentionCommand = { type: 'sheet', mode: 'renew', href: renewHref(c.house.id), label: 'Renovar' }
+    const meta = `${place} · ${h.owner.name} · ${money.format(Number(c.rentPrice))}/mes`
+    const renew: AttentionCommand = { type: 'sheet', mode: 'renew', href: renewHref(h.id), label: 'Renovar' }
     const pdf: AttentionCommand = { type: 'link', href: contractPdfHref(c.id), label: 'Ver contrato PDF' }
-    const edit: AttentionCommand = { type: 'sheet', mode: 'edit', href: editHref(c.house.id), label: 'Editar contrato' }
+    const edit: AttentionCommand = { type: 'sheet', mode: 'edit', href: editHref(h.id), label: 'Editar contrato' }
     const terms: ContractFormDefaults = {
       tenantId: c.tenantId,
       rentPrice: Number(c.rentPrice),
@@ -186,12 +119,12 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
       witness2Name: c.witness2Name,
     }
     const contract: AttentionContract = {
-      houseId: c.house.id,
+      houseId: h.id,
       houseLabel: place,
       tenantName: tenant,
       contractId: c.id,
-      edit: { ...terms, status: c.status },
-      renew: { ...terms, startDate: toLocalDateStr(c.expirationDate) },
+      edit: { ...terms, endDate: toLocalDateStr(c.expirationDate) },
+      renew: { ...terms, startDate: toLocalDateStr(renewalStart(c)) },
     }
 
     if (isPast) {
@@ -210,10 +143,7 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
         primary: renew,
         more: [
           edit,
-          { type: 'moveOut', contractId: c.id, houseId: c.house.id, label: 'El inquilino se fue: liberar inmueble' },
-          ...(c.status === 'ACTIVE'
-            ? [{ type: 'markExpired', contractId: c.id, label: 'Marcar como terminado' } as AttentionCommand]
-            : []),
+          { type: 'moveOut', contractId: c.id, houseId: h.id, label: 'El inquilino se fue: liberar inmueble' },
           pdf,
         ],
         contract,
@@ -236,29 +166,32 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
     }
   }
 
-  const orphans: AttentionItem[] = orphanHouses.map((h) => ({
-    key: `orphan:${h.id}`,
-    kind: 'orphan',
-    severity: 'notice',
-    band: null,
-    days: null,
-    subject: houseLabel(h),
-    title: `${houseLabel(h)} está rentado sin contrato`,
-    due: 'sin contrato',
-    meta: `${h.owner.name} · rentado sin ningún contrato`,
-    primary: { type: 'sheet', mode: 'create', href: newContractHref(h.id), label: 'Crear contrato' },
-    more: [{ type: 'markAvailable', houseId: h.id, label: 'Marcar como disponible' }],
-    contract: {
-      houseId: h.id,
-      houseLabel: houseLabel(h),
-      tenantName: null,
-      contractId: null,
-      edit: null,
-      renew: null,
-    },
-  }))
+  const orphans: AttentionItem[] = houses
+    .filter((h) => h.status === 'RENTED' && !h.leases.current)
+    .map((h) => ({
+      key: `orphan:${h.id}`,
+      kind: 'orphan',
+      severity: 'notice',
+      band: null,
+      days: null,
+      subject: h.label,
+      title: `${h.label} está rentado sin contrato`,
+      due: 'sin contrato',
+      meta: `${h.owner.name} · rentado sin contrato vigente`,
+      primary: { type: 'sheet', mode: 'create', href: newContractHref(h.id), label: 'Crear contrato' },
+      more: [{ type: 'markAvailable', houseId: h.id, label: 'Marcar como disponible' }],
+      contract: {
+        houseId: h.id,
+        houseLabel: h.label,
+        tenantName: null,
+        contractId: null,
+        edit: null,
+        renew: null,
+      },
+    }))
 
-  // Most overdue first.
+  // Most overdue first, then the ones ending soonest.
   expired.sort((a, b) => (a.days ?? 0) - (b.days ?? 0))
+  expiring.sort((a, b) => (a.days ?? 0) - (b.days ?? 0))
   return [...expired, ...expiring, ...orphans]
 }

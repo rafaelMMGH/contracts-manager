@@ -4,7 +4,6 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { getMobileHouseDetail } from '@/lib/mobileHouses'
 import MobileHouseDetail from '@/components/mobile/MobileHouseDetail'
-import { findAttachedContract, toLocalDateStr } from '@/lib/houseContract'
 
 export default async function HouseDetailPage({
   params,
@@ -17,7 +16,7 @@ export default async function HouseDetailPage({
   const session = await getServerSession(authOptions)
   const userId = session!.user.id
 
-  const [detail, owners, tenants, attached] = await Promise.all([
+  const [detail, owners, tenants] = await Promise.all([
     getMobileHouseDetail(userId, id),
     prisma.owner.findMany({
       where: { userId },
@@ -29,18 +28,16 @@ export default async function HouseDetailPage({
       orderBy: { fullName: 'asc' },
       select: { id: true, fullName: true },
     }),
-    findAttachedContract(id, userId),
   ])
 
   if (!detail) notFound()
 
-  // Renewal = a new contract on the same terms, starting the day the current one ends.
+  // Renewal = a new contract on the same terms, starting right after the last one signed.
   const renewDefaults =
-    detail.contractDefaults && attached
+    detail.contractDefaults && detail.renewFrom
       ? {
           ...detail.contractDefaults,
-          startDate: toLocalDateStr(attached.expirationDate),
-          status: undefined,
+          startDate: detail.renewFrom,
         }
       : null
 

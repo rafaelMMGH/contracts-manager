@@ -167,11 +167,12 @@ The web app at `md` and up (sidebar + top header) is a calm desk tool. It remaps
 
 Exception: the three Cartera tiles on the web home carry a small tinted icon chip for identity, in non-status hues only: Renta vigente `brand-600`, Ocupación `--fjord-teal`, Contratos vigentes `--fjord-slate` (icon `#4A648C` for contrast). Never green, amber or red there.
 
-**Contract states** — one vocabulary on every surface (home, search, Contratos, sheets); labels live in `src/lib/contractStates.ts`. Database enums stay `ACTIVE / EXPIRED / CANCELLED`.
+**Contract states** — one vocabulary on every surface (home, search, Contratos, sheets); labels live in `src/lib/contractStates.ts`, rules in `src/lib/leaseRules.ts`. Database enums stay `ACTIVE / EXPIRED / CANCELLED`.
 
 | State | Meaning | Counted as |
 |---|---|---|
-| Vigente | In force today (end date today or later) | Renta vigente, Contratos vigentes |
+| Próximo | Signed, starts later | Not in rent or Contratos vigentes until it starts |
+| Vigente | In force today (first to last day, both included; one per house) | Renta vigente, Contratos vigentes |
 | Por vencer | A Vigente contract ending within 60 days; a band, not a separate state | Vigente |
 | Sin renovar | Latest lease of a house still Rentado, past its end date, nothing replacing it | Its own row/count; rent shown as "$X/mes sin renovar", never folded into Renta vigente |
 | Terminado | Ended or cancelled; history | Terminados |

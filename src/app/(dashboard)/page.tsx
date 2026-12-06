@@ -13,9 +13,9 @@ import { getRunningContracts } from "@/lib/runningContracts";
 import { getRecentActivity } from "@/lib/recentActivity";
 import { getPropertyTiles } from "@/lib/propertyTiles";
 
-/** Mobile KPIs from the houses already loaded: no extra queries. Vigente = active and not past its end. */
+/** Mobile KPIs from the houses already loaded: no extra queries. Vigente = in force today. */
 function kpisFrom(houses: MobileHouseDto[]) {
-  const vigentes = houses.filter((h) => h.contractStatus === "ACTIVE");
+  const vigentes = houses.filter((h) => h.contractState === "vigente");
   return {
     totalHouses: houses.length,
     activeContracts: vigentes.length,

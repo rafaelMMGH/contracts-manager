@@ -13,9 +13,20 @@ jobs:
     name: Lint, test, and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: contracts_manager_ci
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       # Stub values so Next/Prisma can build without production secrets
       DATABASE_URL: postgresql://ci:ci@localhost:5432/contracts_manager_ci
+      # Disposable database above: turns on the *.db.test.ts tests
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/contracts_manager_ci
       DATABASE_URL_UNPOOLED: postgresql://ci:ci@localhost:5432/contracts_manager_ci
       NEXTAUTH_SECRET: ci-build-secret-at-least-32-characters-long
       NEXTAUTH_URL: http://localhost:3000
@@ -36,6 +47,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Create test database tables
+        run: npx prisma migrate deploy
 
       - name: Test
         run: npm test

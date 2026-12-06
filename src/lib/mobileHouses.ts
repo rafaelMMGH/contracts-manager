@@ -1,22 +1,13 @@
 import { prisma } from '@/lib/prisma'
-import { addDays } from '@/lib/dates'
 import {
   houseTitle,
   houseAddress,
 } from '@/components/mobile/housePlaceholders'
 import type { MobileHouseDto } from '@/components/mobile/types'
 import type { ContractFormDefaults } from '@/app/(dashboard)/contracts/ContractFormFields'
-import {
-  attachedContractOrderBy,
-  attachedContractWhere,
-  toLocalDateStr,
-} from '@/lib/houseContract'
+import { toLocalDateStr } from '@/lib/houseContract'
+import { daysUntil, EXPIRY_WINDOW_DAYS, leaseToday, renewalStart, resolveLeases } from '@/lib/leaseRules'
 import type { HouseImageItem } from '@/lib/houseImages'
-
-function daysUntil(date: Date, now: Date): number {
-  const ms = date.getTime() - now.getTime()
-  return Math.max(0, Math.ceil(ms / (1000 * 60 * 60 * 24)))
-}
 
 function toBadgeStatus(
   houseStatus: 'AVAILABLE' | 'RENTED' | 'MAINTENANCE',
@@ -40,7 +31,7 @@ function defaultDescription(
   return `${tipo} en ${city}. Consulta el detalle para gestionar el contrato.`
 }
 
-type AttachedContract = {
+type HouseContract = {
   id: string
   tenantId: string
   rentPrice: { toString(): string } | number
@@ -51,7 +42,7 @@ type AttachedContract = {
   expirationDate: Date
   witnessName: string
   witness2Name: string
-  status: string
+  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED'
   tenant: { fullName: string }
 }
 
@@ -76,7 +67,7 @@ type HouseWithContract = {
   propertyType: 'RESIDENTIAL' | 'COMMERCIAL'
   status: 'AVAILABLE' | 'RENTED' | 'MAINTENANCE'
   notes: string | null
-  contracts: AttachedContract[]
+  contracts: HouseContract[]
   images: HouseImageRow[]
 }
 
@@ -103,6 +94,8 @@ export type MobileHouseDetailData = {
   formDefaults: MobileHouseFormDefaults
   contractDefaults: ContractFormDefaults | null
   contractTenantName: string | null
+  /** First day a renewal can start (YYYY-MM-DD), after every lease already signed. */
+  renewFrom: string | null
 }
 
 function toFormDefaults(house: HouseWithContract): MobileHouseFormDefaults {
@@ -128,7 +121,7 @@ function toFormDefaults(house: HouseWithContract): MobileHouseFormDefaults {
 }
 
 function toContractDefaults(
-  contract: AttachedContract
+  contract: HouseContract
 ): ContractFormDefaults {
   return {
     houseId: undefined,
@@ -140,39 +133,28 @@ function toContractDefaults(
     deadline: contract.deadline,
     witnessName: contract.witnessName,
     witness2Name: contract.witness2Name,
-    status: contract.status,
+    endDate: toLocalDateStr(contract.expirationDate),
   }
 }
 
-/** Rentado ↔ Disponible from contracts (Mantenimiento sticky), without writing. */
-function withDerivedStatus(h: HouseWithContract): HouseWithContract {
-  const has = h.contracts.length > 0
-  if (has && h.status !== 'RENTED') return { ...h, status: 'RENTED' }
-  if (!has && h.status === 'RENTED') return { ...h, status: 'AVAILABLE' }
-  return h
+/** Rentado ↔ Disponible from the lease rules (Mantenimiento sticky), without writing. */
+function withLeases(h: HouseWithContract, today: Date) {
+  const leases = resolveLeases(h.contracts, h.status === 'RENTED', today)
+  const status = leases.current ? 'RENTED' : h.status === 'RENTED' ? 'AVAILABLE' : h.status
+  return { ...h, status, leases } as const
 }
 
-export function toMobileHouseDto(
-  house: HouseWithContract,
-  now = new Date()
-): MobileHouseDto {
-  const in60Days = addDays(now, 60)
-  const contract = house.contracts[0] ?? null
-  // Computed from dates: reads never write. An ACTIVE contract past its end is sin renovar.
-  const isVencido = Boolean(
-    contract &&
-      (contract.status === 'EXPIRED' ||
-        (contract.status === 'ACTIVE' && contract.expirationDate < now))
-  )
-  const isPorVencer = Boolean(
-    contract &&
-      contract.status === 'ACTIVE' &&
-      contract.expirationDate >= now &&
-      contract.expirationDate <= in60Days
-  )
+function toMobileHouseDto(house: ReturnType<typeof withLeases>, today: Date): MobileHouseDto {
+  const { current: contract, state, upcoming } = house.leases
+  const isVencido = state === 'sinRenovar'
+  // With a renewal lined up there is nothing to do.
+  const isPorVencer =
+    state === 'vigente' &&
+    upcoming.length === 0 &&
+    daysUntil(contract!.expirationDate, today) <= EXPIRY_WINDOW_DAYS
   const rentMxn = contract ? Number(contract.rentPrice) : null
   const expiresInDays =
-    isPorVencer && contract ? daysUntil(contract.expirationDate, now) : null
+    isPorVencer && contract ? daysUntil(contract.expirationDate, today) : null
 
   const realImages = [...house.images]
     .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -199,11 +181,7 @@ export function toMobileHouseDto(
     contractId: contract?.id ?? null,
     hasContract: Boolean(contract),
     isPorVencer,
-    contractStatus: contract
-      ? isVencido
-        ? 'EXPIRED'
-        : (contract.status as 'ACTIVE' | 'EXPIRED')
-      : null,
+    contractState: state,
     contractTenantName: contract?.tenant.fullName ?? null,
   }
 }
@@ -214,9 +192,6 @@ const houseInclude = {
     select: { url: true, pathname: true, sortOrder: true },
   },
   contracts: {
-    where: attachedContractWhere,
-    orderBy: attachedContractOrderBy,
-    take: 1,
     select: {
       id: true,
       tenantId: true,
@@ -235,7 +210,7 @@ const houseInclude = {
 }
 
 export async function getMobileHouses(userId: string): Promise<MobileHouseDto[]> {
-  const now = new Date()
+  const today = leaseToday()
   const houses = await prisma.house.findMany({
     where: { userId },
     include: houseInclude,
@@ -243,7 +218,7 @@ export async function getMobileHouses(userId: string): Promise<MobileHouseDto[]>
   })
 
   // Contract mutations keep house status in sync; here we only derive it for display.
-  return houses.map((h) => toMobileHouseDto(withDerivedStatus(h), now))
+  return houses.map((h) => toMobileHouseDto(withLeases(h, today), today))
 }
 
 export async function getMobileHouseById(
@@ -258,20 +233,22 @@ export async function getMobileHouseDetail(
   userId: string,
   houseId: string
 ): Promise<MobileHouseDetailData | null> {
-  const now = new Date()
+  const today = leaseToday()
   const found = await prisma.house.findFirst({
     where: { id: houseId, userId },
     include: houseInclude,
   })
   if (!found) return null
-  const house = withDerivedStatus(found)
+  const house = withLeases(found, today)
 
-  const contract = house.contracts[0] ?? null
+  const contract = house.leases.current
+  const last = house.leases.upcoming.at(-1) ?? contract
 
   return {
-    house: toMobileHouseDto(house, now),
+    house: toMobileHouseDto(house, today),
     formDefaults: toFormDefaults(house),
     contractDefaults: contract ? toContractDefaults(contract) : null,
     contractTenantName: contract?.tenant.fullName ?? null,
+    renewFrom: last ? toLocalDateStr(renewalStart(last)) : null,
   }
 }

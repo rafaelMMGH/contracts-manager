@@ -9,9 +9,9 @@ import {
   getContractsIndex,
   type ContractBand,
   type ContractRow,
-  type ContractRowState,
 } from '@/lib/contractsIndex'
 import { CONTRACT_STATE_LABEL } from '@/lib/contractStates'
+import type { LeaseState } from '@/lib/leaseRules'
 import OwnerFilter from './OwnerFilter'
 
 type View = 'todos' | 'historial'
@@ -25,11 +25,11 @@ const BAND_LABEL: Record<ContractBand, string> = {
 }
 
 /** Status chips (DESIGN.md › Web shell › status). */
-const STATE: Record<ContractRowState, { label: string; chip: string; dot: string }> = {
-  active: { label: CONTRACT_STATE_LABEL.vigente, chip: 'bg-brand-50 text-brand-600', dot: 'bg-brand-500' },
-  lapsed: { label: CONTRACT_STATE_LABEL.sinRenovar, chip: 'bg-crit/10 text-crit', dot: 'bg-crit' },
-  expired: { label: CONTRACT_STATE_LABEL.terminado, chip: 'bg-black/[0.045] text-text-secondary', dot: 'bg-text-muted' },
-  cancelled: { label: CONTRACT_STATE_LABEL.terminado, chip: 'bg-black/[0.045] text-text-secondary', dot: 'bg-text-muted' },
+const STATE: Record<LeaseState, { label: string; chip: string; dot: string }> = {
+  vigente: { label: CONTRACT_STATE_LABEL.vigente, chip: 'bg-brand-50 text-brand-600', dot: 'bg-brand-500' },
+  proximo: { label: CONTRACT_STATE_LABEL.proximo, chip: 'bg-black/[0.045] text-text-primary', dot: 'bg-brand-500' },
+  sinRenovar: { label: CONTRACT_STATE_LABEL.sinRenovar, chip: 'bg-crit/10 text-crit', dot: 'bg-crit' },
+  terminado: { label: CONTRACT_STATE_LABEL.terminado, chip: 'bg-black/[0.045] text-text-secondary', dot: 'bg-text-muted' },
 }
 
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
@@ -37,8 +37,9 @@ const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
 const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 function dueText(r: ContractRow) {
-  if (r.state === 'lapsed') return `hace ${Math.max(1, -r.days)} d`
-  if (r.state !== 'active' || r.days > 60) return null
+  if (r.state === 'proximo') return `inicia ${date.format(r.start)}`
+  if (r.state === 'sinRenovar') return `hace ${Math.max(1, -r.days)} d`
+  if (r.state !== 'vigente' || r.days > 60) return null
   return r.days <= 0 ? 'hoy' : `en ${r.days} d`
 }
 
@@ -81,7 +82,7 @@ export default async function ContractsPage({
 
   const byOwner = rows.filter((r) => !owner || r.ownerId === owner)
   const orphanRows = orphans.filter((h) => !owner || h.ownerId === owner)
-  const current = byOwner.filter((r) => r.state === 'active' || r.state === 'lapsed')
+  const current = byOwner.filter((r) => r.state !== 'terminado')
   const counts = Object.fromEntries(
     CONTRACT_BANDS.map((b) => [b, b === 'orphan' ? orphanRows.length : current.filter((r) => r.band === b).length])
   ) as Record<ContractBand, number>
@@ -89,17 +90,20 @@ export default async function ContractsPage({
   let shown: ContractRow[]
   if (band && band !== 'orphan') shown = current.filter((r) => r.band === band)
   else if (band === 'orphan') shown = []
-  else if (view === 'historial') shown = byOwner.filter((r) => r.state === 'expired' || r.state === 'cancelled').reverse()
+  else if (view === 'historial') shown = byOwner.filter((r) => r.state === 'terminado').reverse()
   else
     // Sin renovar first (most overdue first), then by end date.
     shown = [...current].sort((a, b) =>
-      a.state !== b.state ? (a.state === 'lapsed' ? -1 : 1) : a.expiration.getTime() - b.expiration.getTime()
+      (a.state === 'sinRenovar') !== (b.state === 'sinRenovar')
+        ? a.state === 'sinRenovar' ? -1 : 1
+        : a.expiration.getTime() - b.expiration.getTime()
     )
 
   const ownerParam = owner || undefined
   const totalCurrent = current.length
-  const totalVigentes = current.filter((r) => r.state === 'active').length
-  const totalLapsed = totalCurrent - totalVigentes
+  const totalVigentes = current.filter((r) => r.state === 'vigente').length
+  const totalLapsed = current.filter((r) => r.state === 'sinRenovar').length
+  const totalUpcoming = totalCurrent - totalVigentes - totalLapsed
   const totalHistory = byOwner.length - totalCurrent
 
   return (
@@ -107,6 +111,7 @@ export default async function ContractsPage({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <p className="text-[13.5px] text-text-secondary">
           {totalVigentes} {totalVigentes === 1 ? 'contrato vigente' : 'contratos vigentes'}
+          {totalUpcoming > 0 ? ` · ${totalUpcoming} ${totalUpcoming === 1 ? 'próximo' : 'próximos'}` : ''}
           {totalLapsed > 0 ? (
             <span className="text-crit"> · {totalLapsed} sin renovar</span>
           ) : null}

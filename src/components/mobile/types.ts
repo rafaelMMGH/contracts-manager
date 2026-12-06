@@ -23,7 +23,8 @@ export type MobileHouseDto = {
   contractId: string | null
   hasContract: boolean
   isPorVencer: boolean
-  contractStatus: 'ACTIVE' | 'EXPIRED' | null
+  /** State of the lease the property runs on (leaseRules.ts). */
+  contractState: 'proximo' | 'vigente' | 'sinRenovar' | null
   contractTenantName: string | null
 }
 

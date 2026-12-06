@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { lapsedContractWhere } from '@/lib/lapsedLeases'
+import { getPortfolio } from '@/lib/portfolio'
 
 export type DesktopKpiId = 'income' | 'occupancy' | 'active'
 
@@ -32,33 +32,22 @@ const money = new Intl.NumberFormat('es-MX', {
  * Expiry risk is not here; the Vencimientos horizon owns it.
  */
 export async function getDesktopKpis(userId: string): Promise<DesktopKpi[]> {
-  const now = new Date()
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+  const { today, houses } = await getPortfolio(userId)
+  const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
+  const signedThisMonth = await prisma.contract.count({
+    where: { userId, signingDate: { gte: monthStart } },
+  })
 
-  const [income, activeCount, totalHouses, rentedHouses, signedThisMonth, lapsed] = await Promise.all([
-    // "Vigente" means in force today: past-due Activo rows count as sin renovar instead.
-    prisma.contract.aggregate({
-      where: { userId, status: 'ACTIVE', expirationDate: { gte: now } },
-      _sum: { rentPrice: true },
-    }),
-    prisma.contract.count({ where: { userId, status: 'ACTIVE', expirationDate: { gte: now } } }),
-    prisma.house.count({ where: { userId } }),
-    prisma.house.count({ where: { userId, status: 'RENTED' } }),
-    prisma.contract.count({ where: { userId, signingDate: { gte: monthStart } } }),
-    prisma.contract.findMany({
-      where: { userId, ...lapsedContractWhere(now) },
-      select: { houseId: true, rentPrice: true, expirationDate: true },
-      orderBy: { expirationDate: 'desc' },
-    }),
-  ])
-
-  // One lapsed lease per house (the latest); older Vencido rows are history.
-  const lapsedByHouse = new Map<string, number>()
-  for (const c of lapsed) {
-    if (!lapsedByHouse.has(c.houseId)) lapsedByHouse.set(c.houseId, Number(c.rentPrice))
-  }
-  const lapsedCount = lapsedByHouse.size
-  const atRisk = Array.from(lapsedByHouse.values()).reduce((a, b) => a + b, 0)
+  // One lease per property: a renewal signed early counts once it starts.
+  const rentOf = (state: 'vigente' | 'sinRenovar') =>
+    houses.filter((h) => h.leases.state === state).map((h) => Number(h.leases.current!.rentPrice))
+  const sum = (rents: number[]) => rents.reduce((a, b) => a + b, 0)
+  const active = rentOf('vigente')
+  const lapsed = rentOf('sinRenovar')
+  const activeCount = active.length
+  const lapsedCount = lapsed.length
+  const totalHouses = houses.length
+  const rentedHouses = houses.filter((h) => h.status === 'RENTED').length
 
   const occupancy = totalHouses > 0 ? Math.round((rentedHouses / totalHouses) * 100) : null
 
@@ -66,12 +55,12 @@ export async function getDesktopKpis(userId: string): Promise<DesktopKpi[]> {
     {
       id: 'income',
       label: 'Renta vigente',
-      value: money.format(Number(income._sum.rentPrice ?? 0)),
+      value: money.format(sum(active)),
       caption:
         activeCount > 0
           ? `Pactada en ${plural(activeCount, 'contrato vigente', 'contratos vigentes')}`
           : 'Ningún contrato vigente',
-      atRisk: lapsedCount > 0 ? money.format(atRisk) : undefined,
+      atRisk: lapsedCount > 0 ? money.format(sum(lapsed)) : undefined,
       atRiskHref: lapsedCount > 0 ? '/contracts?vence=expired' : undefined,
     },
     {

@@ -102,7 +102,7 @@ You need Node.js 24 and PostgreSQL 14 or later.
 | `npm run build` | Build for production |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
-| `npm test` | Run the tests |
+| `npm test` | Run the tests; set `TEST_DATABASE_URL` to a disposable, migrated database to include the database tests |
 | `npm run db:migrate` | Create and apply migrations in development |
 | `npm run db:deploy` | Apply existing migrations |
 | `npm run db:studio` | Open Prisma Studio |

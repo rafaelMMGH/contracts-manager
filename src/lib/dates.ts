@@ -1,9 +1,4 @@
-export function addDays(date: Date, days: number): Date {
-  const result = new Date(date)
-  result.setDate(result.getDate() + days)
-  return result
-}
-
+/** Only the mobile API (off) still uses this; leases end by leaseEnd() in leaseRules.ts. */
 export function addMonths(date: Date, months: number): Date {
   const result = new Date(date)
   result.setMonth(result.getMonth() + months)
@@ -51,9 +46,10 @@ function yearInWords(year: number): string {
   return thousands[year] ?? `DOS MIL ${year - 2000}`
 }
 
+/** Lease dates are calendar days at UTC midnight, so they are read in UTC. */
 export function formatContractDate(date: Date): string {
-  const day = date.getDate()
-  const month = MONTHS_ES[date.getMonth()]
-  const year = yearInWords(date.getFullYear())
+  const day = date.getUTCDate()
+  const month = MONTHS_ES[date.getUTCMonth()]
+  const year = yearInWords(date.getUTCFullYear())
   return `${NUMBERS_ES[day] ?? day} DE ${month} DEL AÑO ${year}`
 }

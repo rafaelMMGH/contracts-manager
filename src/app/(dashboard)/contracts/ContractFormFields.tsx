@@ -23,6 +23,8 @@ export type ContractFormDefaults = {
   witnessName?: string
   witness2Name?: string
   status?: string
+  /** Saved last day (edit only): kept while start and plazo don't change. */
+  endDate?: string
 }
 
 type ContractFormFieldsProps = {

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
-import { signMobileToken } from '@/lib/mobileAuth'
+import { MOBILE_API_ENABLED, signMobileToken, unavailable } from '@/lib/mobileAuth'
 
 export async function POST(request: NextRequest) {
+  if (!MOBILE_API_ENABLED) return unavailable()
+
   const body = await request.json()
   const { email, password } = body
 

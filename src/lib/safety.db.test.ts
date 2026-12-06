@@ -1,0 +1,135 @@
+/**
+ * Runs against a real, disposable database:
+ *   TEST_DATABASE_URL=postgresql://localhost:5432/some_scratch_db npm test
+ * Skipped when the variable is not set.
+ */
+import { randomUUID } from 'crypto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Hoisted above the imports, so Prisma can never open the development database.
+const url = vi.hoisted(() => {
+  const test = process.env.TEST_DATABASE_URL
+  process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED = test || 'postgresql://disabled.invalid/none'
+  return test
+})
+
+const state = vi.hoisted(() => ({ userId: '', deletedBlobs: [] as string[] }))
+vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
+vi.mock('@/lib/requireUserId', () => ({ requireUserId: async () => state.userId }))
+vi.mock('@vercel/blob', () => ({
+  del: async (paths: string[]) => void state.deletedBlobs.push(...paths),
+}))
+
+import { createContract, updateContract } from '@/app/(dashboard)/contracts/actions'
+import { createHouse, deleteHouse, updateHouse } from '@/app/(dashboard)/houses/actions'
+import { deleteOwner } from '@/app/(dashboard)/owners/actions'
+import { deleteTenant } from '@/app/(dashboard)/tenants/actions'
+import { loginLimiter } from '@/lib/loginLimit'
+import { prisma } from '@/lib/prisma'
+import { hitRateLimit } from '@/lib/rateLimit'
+
+const address = { street: 'Calle', number: '1', colony: 'Centro', city: 'Tuxtla', state: 'Chiapas', zipCode: '29000' }
+
+async function account() {
+  const user = await prisma.user.create({ data: { email: `${randomUUID()}@test.mx`, password: 'x' } })
+  const userId = user.id
+  const owner = await prisma.owner.create({ data: { userId, name: 'Dueño', phone: '1', address: 'x' } })
+  const house = await prisma.house.create({
+    data: {
+      userId,
+      ownerId: owner.id,
+      ...address,
+      images: { create: { url: 'https://x/a.jpg', pathname: `houses/${userId}/a.jpg` } },
+    },
+  })
+  const tenant = await prisma.tenant.create({ data: { userId, fullName: 'Inquilino', phone: '1' } })
+  return { userId, ownerId: owner.id, houseId: house.id, tenantId: tenant.id }
+}
+
+function form(values: Record<string, string>) {
+  const fd = new FormData()
+  for (const [k, v] of Object.entries(values)) fd.set(k, v)
+  return fd
+}
+
+const lease = (houseId: string, tenantId: string) =>
+  form({
+    houseId, tenantId, startDate: '2030-01-01', deadline: '12', startDateDay: '1',
+    rentPrice: '5000', depositPrice: '5000', witnessName: 'A', witness2Name: 'B',
+  })
+
+const houseForm = (ownerId: string) =>
+  form({ ownerId, name: 'Casa', ...address, latitude: '16.7', longitude: '-93.1', propertyType: 'RESIDENTIAL', status: 'AVAILABLE' })
+
+describe.skipIf(!url)('account safety (database)', () => {
+  let me: Awaited<ReturnType<typeof account>>
+  let other: Awaited<ReturnType<typeof account>>
+
+  beforeEach(async () => {
+    ;[me, other] = await Promise.all([account(), account()])
+    state.userId = me.userId
+    state.deletedBlobs = []
+  })
+
+  it("rejects leases that use another account's property or tenant", async () => {
+    await expect(createContract(lease(other.houseId, me.tenantId))).rejects.toThrow('no encontrado')
+    await expect(createContract(lease(me.houseId, other.tenantId))).rejects.toThrow('no encontrado')
+    await expect(createContract(lease('', me.tenantId))).rejects.toThrow('no encontrado')
+
+    const id = await createContract(lease(me.houseId, me.tenantId))
+    await expect(updateContract(id, lease(other.houseId, me.tenantId))).rejects.toThrow('no encontrado')
+
+    expect(await prisma.contract.count({ where: { userId: me.userId } })).toBe(1)
+    const untouched = await prisma.house.findUniqueOrThrow({ where: { id: other.houseId } })
+    expect(untouched.status).toBe('AVAILABLE')
+  })
+
+  it("rejects properties that use another account's owner", async () => {
+    await expect(createHouse(houseForm(other.ownerId))).rejects.toThrow('no encontrado')
+    await expect(updateHouse(me.houseId, houseForm(other.ownerId))).rejects.toThrow('no encontrado')
+    await createHouse(houseForm(me.ownerId))
+    expect(await prisma.house.count({ where: { userId: me.userId } })).toBe(2)
+  })
+
+  it('keeps the photos when a property with cancelled leases is not deleted', async () => {
+    const id = await createContract(lease(me.houseId, me.tenantId))
+    await prisma.contract.update({ where: { id }, data: { status: 'CANCELLED' } })
+    await prisma.house.update({ where: { id: me.houseId }, data: { status: 'AVAILABLE' } })
+
+    expect(await deleteHouse(me.houseId)).toEqual({ ok: false, code: 'HAS_CONTRACTS' })
+    expect(state.deletedBlobs).toEqual([])
+    expect(await prisma.houseImage.count({ where: { houseId: me.houseId } })).toBe(1)
+    expect(await deleteTenant(me.tenantId)).toBe(false)
+  })
+
+  it('deletes records without history, and their photos', async () => {
+    expect(await deleteOwner(me.ownerId)).toBe(false)
+    expect(await deleteHouse(me.houseId)).toEqual({ ok: true })
+    expect(state.deletedBlobs).toEqual([`houses/${me.userId}/a.jpg`])
+    expect(await deleteOwner(me.ownerId)).toBe(true)
+    expect(await deleteTenant(me.tenantId)).toBe(true)
+  })
+
+  it('blocks the sixth failed login, only for that account and network', async () => {
+    const email = `${randomUUID()}@test.mx`
+    const ip = randomUUID()
+    const tries = await Promise.all(Array.from({ length: 8 }, () => loginLimiter(email, ip).allow()))
+    expect(tries.filter(Boolean)).toHaveLength(5)
+    expect(await loginLimiter(email.toUpperCase(), ip).allow()).toBe(false)
+    expect(await loginLimiter(email, randomUUID()).allow()).toBe(true)
+    expect(await loginLimiter('someone@else.mx', ip).allow()).toBe(true)
+  })
+
+  it('starts over after a successful login or when the window ends', async () => {
+    const limiter = loginLimiter(`${randomUUID()}@test.mx`, randomUUID())
+    for (let i = 0; i < 5; i++) await limiter.allow()
+    await limiter.succeeded()
+    expect(await limiter.allow()).toBe(true)
+
+    const key = randomUUID()
+    expect(await hitRateLimit(key, 1, 1)).toBe(true)
+    expect(await hitRateLimit(key, 1, 1)).toBe(false)
+    await new Promise((r) => setTimeout(r, 1100))
+    expect(await hitRateLimit(key, 1, 1)).toBe(true)
+  })
+})

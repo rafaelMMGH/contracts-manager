@@ -15,7 +15,13 @@ export async function GET(
   if (!session) return new NextResponse('No autorizado', { status: 401 })
 
   const contract = await prisma.contract.findFirst({
-    where: { id: id, userId: session.user.id },
+    // The property and tenant must be this user's too, not just the contract.
+    where: {
+      id,
+      userId: session.user.id,
+      house: { userId: session.user.id, owner: { userId: session.user.id } },
+      tenant: { userId: session.user.id },
+    },
     include: {
       house: {
         include: { owner: true },

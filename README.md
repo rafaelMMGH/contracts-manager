@@ -21,7 +21,7 @@ A rental management app for the Mexican market, with a Spanish UI. Property mana
 | `/contracts/[id]/pdf` | Lease document |
 | `/houses`, `/houses/[id]` | Property list and detail, where contracts are also managed |
 | `/tenants`, `/owners` | Lists, with create and edit |
-| `/api/mobile/*` | JWT API for the planned iOS app |
+| `/api/mobile/*` | JWT API for the planned iOS app; turned off for now (`MOBILE_API_ENABLED` in `src/lib/mobileAuth.ts`) |
 
 Desktop and mobile web have separate layouts. The native iOS app is not in this repo.
 
@@ -35,7 +35,7 @@ Desktop and mobile web have separate layouts. The native iOS app is not in this 
 | Auth | NextAuth.js v4 (web), JWT (mobile API) |
 | Photos | Vercel Blob |
 | Maps | MapLibre, geocoding with Nominatim (OpenStreetMap) |
-| PDF | `@react-pdf/renderer`, `numero-a-letras` |
+| PDF | `@react-pdf/renderer` |
 | Tests | Vitest |
 
 ## Data model
@@ -79,7 +79,7 @@ You need Node.js 24 and PostgreSQL 14 or later.
    | `DATABASE_URL_UNPOOLED` | Direct connection used by migrations; same value as above for local Postgres |
    | `NEXTAUTH_SECRET` | Signs web sessions |
    | `NEXTAUTH_URL` | App URL, `http://localhost:3000` locally |
-   | `MOBILE_JWT_SECRET` | Signs mobile API tokens |
+   | `MOBILE_JWT_SECRET` | Signs mobile API tokens; not needed while the mobile API is off |
    | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token; only needed to upload photos |
 
 3. Run the migrations and create the first user:
@@ -123,7 +123,7 @@ To set the GitHub secrets the workflows need, run `vercel link` and then `script
 
 ## Known limitations
 
-- Push notifications are not sent yet. The mobile API stores device tokens and reminders, but nothing delivers them, so expiry alerts only appear in the app.
+- Push notifications are not sent yet. Expiry alerts only appear in the app.
 - There are no team accounts.
 
 ## More documentation

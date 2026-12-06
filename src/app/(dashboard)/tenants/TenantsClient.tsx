@@ -395,9 +395,16 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
     const id = deletingId
     setDeletingId(null)
     startTransition(async () => {
-      await deleteTenant(id)
-      notify.deleted('Inquilino')
-      router.refresh()
+      try {
+        if (!(await deleteTenant(id))) {
+          notify.error('No se puede eliminar: el inquilino tiene contratos en su historial')
+          return
+        }
+        notify.deleted('Inquilino')
+        router.refresh()
+      } catch {
+        notify.saveError()
+      }
     })
   }
 

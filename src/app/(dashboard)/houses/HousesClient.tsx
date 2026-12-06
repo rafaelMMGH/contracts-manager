@@ -106,8 +106,10 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
     startTransition(async () => {
       const result = await deleteHouse(id)
       if (!result.ok) {
-        if (result.code === 'HAS_CONTRACTS' || result.code === 'RENTED') {
-          notify.error('No se puede eliminar un inmueble con contratos asociados')
+        if (result.code === 'RENTED') {
+          notify.error('No se puede eliminar: el inmueble está rentado')
+        } else if (result.code === 'HAS_CONTRACTS') {
+          notify.error('No se puede eliminar: el inmueble tiene contratos en su historial')
         } else {
           notify.saveError()
         }

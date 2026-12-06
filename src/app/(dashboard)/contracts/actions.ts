@@ -7,6 +7,7 @@ import {
   contractStatusFromExpiration,
   syncHouseStatusFromContracts,
 } from '@/lib/houseContract'
+import { assertOwned } from '@/lib/ownership'
 import { requireUserId } from '@/lib/requireUserId'
 
 function revalidateContractPaths(houseId?: string | null) {
@@ -22,12 +23,14 @@ export async function createContract(formData: FormData): Promise<string> {
   const deadline = parseInt(formData.get('deadline') as string)
   const expirationDate = addMonths(startDate, deadline)
   const houseId = formData.get('houseId') as string
+  const tenantId = formData.get('tenantId') as string
+  await assertOwned(userId, { houseId, tenantId })
 
   const contract = await prisma.contract.create({
     data: {
       userId,
       houseId,
-      tenantId: formData.get('tenantId') as string,
+      tenantId,
       rentPrice: parseFloat(formData.get('rentPrice') as string),
       depositPrice: parseFloat(formData.get('depositPrice') as string),
       startDate,
@@ -41,8 +44,8 @@ export async function createContract(formData: FormData): Promise<string> {
     },
   })
 
-  await prisma.house.update({
-    where: { id: houseId },
+  await prisma.house.updateMany({
+    where: { id: houseId, userId },
     data: { status: 'RENTED' },
   })
 
@@ -56,6 +59,8 @@ export async function updateContract(id: string, formData: FormData) {
   const deadline = parseInt(formData.get('deadline') as string)
   const expirationDate = addMonths(startDate, deadline)
   const houseId = formData.get('houseId') as string
+  const tenantId = formData.get('tenantId') as string
+  await assertOwned(userId, { houseId, tenantId })
   const status = contractStatusFromExpiration(expirationDate)
 
   const existing = await prisma.contract.findFirst({
@@ -68,7 +73,7 @@ export async function updateContract(id: string, formData: FormData) {
     where: { id, userId },
     data: {
       houseId,
-      tenantId: formData.get('tenantId') as string,
+      tenantId,
       rentPrice: parseFloat(formData.get('rentPrice') as string),
       depositPrice: parseFloat(formData.get('depositPrice') as string),
       startDate,
@@ -81,8 +86,8 @@ export async function updateContract(id: string, formData: FormData) {
     },
   })
 
-  await prisma.house.update({
-    where: { id: houseId },
+  await prisma.house.updateMany({
+    where: { id: houseId, userId },
     data: { status: 'RENTED' },
   })
 

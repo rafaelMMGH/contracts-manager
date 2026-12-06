@@ -2,11 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { canDeleteHouse } from '@/lib/canDeleteHouse'
-import { attachedContractWhere, findAttachedContract } from '@/lib/houseContract'
+import { findAttachedContract } from '@/lib/houseContract'
+import { assertOwned } from '@/lib/ownership'
+import { isForeignKeyError } from '@/lib/prismaErrors'
 import { requireUserId } from '@/lib/requireUserId'
 import {
-  deleteAllHouseBlobs,
+  deleteBlobPathnames,
   parseCoordsFromFormData,
   parseImagesFromFormData,
   syncHouseImages,
@@ -27,10 +28,11 @@ function requiredHouseName(formData: FormData): string {
 
 async function resolveHouseStatus(
   houseId: string | null,
+  userId: string,
   formData: FormData
 ): Promise<HouseStatus> {
   if (houseId) {
-    const attached = await findAttachedContract(houseId)
+    const attached = await findAttachedContract(houseId, userId)
     if (attached) return 'RENTED'
   }
 
@@ -42,14 +44,16 @@ async function resolveHouseStatus(
 export async function createHouse(formData: FormData) {
   const userId = await requireUserId()
   const name = requiredHouseName(formData)
-  const status = await resolveHouseStatus(null, formData)
+  const ownerId = formData.get('ownerId') as string
+  await assertOwned(userId, { ownerId })
+  const status = await resolveHouseStatus(null, userId, formData)
   const { latitude, longitude } = parseCoordsFromFormData(formData)
   const images = parseImagesFromFormData(formData, userId)
 
   const house = await prisma.house.create({
     data: {
       userId,
-      ownerId: formData.get('ownerId') as string,
+      ownerId,
       name,
       street: formData.get('street') as string,
       number: formData.get('number') as string,
@@ -75,14 +79,16 @@ export async function createHouse(formData: FormData) {
 export async function updateHouse(id: string, formData: FormData) {
   const userId = await requireUserId()
   const name = requiredHouseName(formData)
-  const status = await resolveHouseStatus(id, formData)
+  const ownerId = formData.get('ownerId') as string
+  await assertOwned(userId, { ownerId })
+  const status = await resolveHouseStatus(id, userId, formData)
   const { latitude, longitude } = parseCoordsFromFormData(formData)
   const images = parseImagesFromFormData(formData, userId)
 
   const updated = await prisma.house.updateMany({
     where: { id, userId },
     data: {
-      ownerId: formData.get('ownerId') as string,
+      ownerId,
       name,
       street: formData.get('street') as string,
       number: formData.get('number') as string,
@@ -113,15 +119,7 @@ export async function deleteHouse(id: string): Promise<DeleteHouseResult> {
 
   const house = await prisma.house.findFirst({
     where: { id, userId },
-    select: {
-      id: true,
-      status: true,
-      _count: {
-        select: {
-          contracts: { where: attachedContractWhere },
-        },
-      },
-    },
+    select: { status: true, images: { select: { pathname: true } } },
   })
   if (!house) return { ok: false, code: 'NOT_FOUND' }
 
@@ -129,12 +127,16 @@ export async function deleteHouse(id: string): Promise<DeleteHouseResult> {
     return { ok: false, code: 'RENTED' }
   }
 
-  if (!canDeleteHouse({ attachedContractCount: house._count.contracts })) {
-    return { ok: false, code: 'HAS_CONTRACTS' }
+  // Any contract, even a cancelled one, is history: the database refuses the delete.
+  try {
+    await prisma.house.deleteMany({ where: { id, userId } })
+  } catch (err) {
+    if (isForeignKeyError(err)) return { ok: false, code: 'HAS_CONTRACTS' }
+    throw err
   }
 
-  await deleteAllHouseBlobs(id)
-  await prisma.house.deleteMany({ where: { id, userId } })
+  // Photos can't be restored, so they go only once the property is really gone.
+  await deleteBlobPathnames(house.images.map((i) => i.pathname))
   revalidateHousePaths(id)
   return { ok: true }
 }

@@ -54,7 +54,11 @@ export default function LoginPage() {
     setLoading(false)
 
     if (result?.error) {
-      setError('Correo o contraseña incorrectos')
+      setError(
+        result.error === 'TooManyAttempts'
+          ? 'Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.'
+          : 'Correo o contraseña incorrectos'
+      )
     } else {
       router.push('/')
       router.refresh()

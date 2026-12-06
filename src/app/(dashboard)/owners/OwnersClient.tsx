@@ -365,9 +365,16 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
     const id = deletingId
     setDeletingId(null)
     startTransition(async () => {
-      await deleteOwner(id)
-      notify.deleted('Propietario')
-      router.refresh()
+      try {
+        if (!(await deleteOwner(id))) {
+          notify.error('No se puede eliminar: el propietario tiene inmuebles registrados')
+          return
+        }
+        notify.deleted('Propietario')
+        router.refresh()
+      } catch {
+        notify.saveError()
+      }
     })
   }
 

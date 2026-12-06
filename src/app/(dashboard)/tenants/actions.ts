@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { isForeignKeyError } from '@/lib/prismaErrors'
 import { requireUserId } from '@/lib/requireUserId'
 
 function optional(value: FormDataEntryValue | null): string | null {
@@ -67,8 +68,15 @@ export async function updateTenant(id: string, formData: FormData) {
   revalidatePath('/tenants')
 }
 
-export async function deleteTenant(id: string) {
+/** Returns false when contracts still point to this tenant, so it can't be deleted. */
+export async function deleteTenant(id: string): Promise<boolean> {
   const userId = await requireUserId()
-  await prisma.tenant.deleteMany({ where: { id, userId } })
+  try {
+    await prisma.tenant.deleteMany({ where: { id, userId } })
+  } catch (err) {
+    if (isForeignKeyError(err)) return false
+    throw err
+  }
   revalidatePath('/tenants')
+  return true
 }

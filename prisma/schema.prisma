@@ -194,3 +194,13 @@ model ContractNotification {
   contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+
+/// Attempt counters (login). Keys are hashed; rows are disposable once resetAt passes.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+}

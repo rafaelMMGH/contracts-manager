@@ -3,6 +3,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import bcrypt from 'bcryptjs'
 import { prisma } from './prisma'
+import { clientIp, loginLimiter, TOO_MANY_ATTEMPTS } from './loginLimit'
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as NextAuthOptions['adapter'],
@@ -19,8 +20,11 @@ export const authOptions: NextAuthOptions = {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Contraseña', type: 'password' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null
+
+        const limiter = loginLimiter(credentials.email, clientIp(req?.headers))
+        if (!(await limiter.allow())) throw new Error(TOO_MANY_ATTEMPTS)
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email },
@@ -34,6 +38,7 @@ export const authOptions: NextAuthOptions = {
         )
 
         if (!passwordMatch) return null
+        await limiter.succeeded()
 
         return {
           id: user.id,

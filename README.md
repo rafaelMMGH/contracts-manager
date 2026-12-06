@@ -1,89 +1,133 @@
 # Contracts Manager
 
-A full-stack rental property and contract management system for the Mexican market. Built for property managers who handle properties on behalf of owners — track houses, tenants, and generate PDF rental contracts in Spanish.
+A rental management app for the Mexican market, with a Spanish UI. Property managers (*gestores*) use it to keep track of owners, properties, tenants, and leases, generate the lease PDF, and catch leases before they expire.
 
-## Features
+## Main flow
 
-- **Authentication** — Secure login with email/password via NextAuth.js
-- **Dashboard** — KPI cards (total houses, active contracts, available units, expiring soon), expiring contracts alert table (60-day window), and total monthly income
-- **Owners** — CRUD management of property owners
-- **Houses** — CRUD with owner assignment, property type (residential/commercial), and status tracking (available / rented / under maintenance)
-- **Tenants** — CRUD with optional fields for employment, references, and emergency contacts
-- **Contracts** — Link a house to a tenant with financial terms; generate and download a PDF rental contract in Spanish
+1. Register an **owner**.
+2. Add their **property** (address, photos, map location).
+3. Register a **tenant**.
+4. Create a **contract** linking the property and tenant. The property is marked as rented.
+5. Download the **lease PDF**.
+6. Follow the **expiry queue** on the home page: renew, edit, or free the property when the tenant leaves. A renewal creates a new contract and keeps the old one as history.
 
-## Tech Stack
+## Pages
+
+| Route | Purpose |
+|---|---|
+| `/login` | Email and password access |
+| `/` | KPIs, recent activity, properties, and leases that need attention: overdue, expiring within 60 days, or missing |
+| `/contracts` | All leases, filtered by urgency or owner, plus history |
+| `/contracts/[id]/pdf` | Lease document |
+| `/houses`, `/houses/[id]` | Property list and detail, where contracts are also managed |
+| `/tenants`, `/owners` | Lists, with create and edit |
+| `/api/mobile/*` | JWT API for the planned iOS app |
+
+Desktop and mobile web have separate layouts. The native iOS app is not in this repo.
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 14 (App Router) |
-| Language | TypeScript |
-| Styling | Tailwind CSS + Headless UI |
-| ORM | Prisma 5 |
-| Database | PostgreSQL 14 |
-| Auth | NextAuth.js v4 + Prisma adapter |
-| PDF | @react-pdf/renderer |
-| Number-to-words | numero-a-letras (Spanish) |
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS 3, shadcn, Base UI, Headless UI |
+| Database | PostgreSQL with Prisma 5 |
+| Auth | NextAuth.js v4 (web), JWT (mobile API) |
+| Photos | Vercel Blob |
+| Maps | MapLibre, geocoding with Nominatim (OpenStreetMap) |
+| PDF | `@react-pdf/renderer`, `numero-a-letras` |
+| Tests | Vitest |
 
-## Data Model
+## Data model
 
 ```
-Users → manage → Owners → own → Houses → contracted to → Tenants via Contracts
+User
+├── Owner ──< House ──< Contract >── Tenant
+│               └──< HouseImage
+└── DeviceToken, ContractNotification (mobile reminders)
 ```
 
-- **Owners** — property owners with contact info
-- **Houses** — properties linked to an owner, with address and status
-- **Tenants** — renters with optional employment and reference data
-- **Contracts** — financial terms (rent, deposit, deadline, dates, witnesses) with PDF generation
+Owners, houses, tenants, and contracts all belong to one user, and each user sees only their own data.
 
-## Getting Started
+## Project structure
 
-### Prerequisites
+```
+prisma/              Schema, migrations, and seed
+src/app/(dashboard)  Signed-in pages and their server actions
+src/app/api          PDF, photo upload, geocoding, and mobile API routes
+src/components       Shared UI, plus desktop/ and mobile/ layouts
+src/lib              Business rules, queries, auth, and PDF template
+```
 
-- Node.js v20+
-- PostgreSQL 14+
+## Getting started
 
-### Setup
+You need Node.js 24 and PostgreSQL 14 or later.
 
 1. Install dependencies:
    ```bash
    npm install
    ```
 
-2. Configure environment variables by copying `.env.example` to `.env`:
+2. Create your environment file and fill it in:
    ```bash
    cp .env.example .env
    ```
-   Set your `DATABASE_URL` and `NEXTAUTH_SECRET`.
 
-3. Run database migrations:
+   | Variable | Purpose |
+   |---|---|
+   | `DATABASE_URL` | Database connection used by the app |
+   | `DATABASE_URL_UNPOOLED` | Direct connection used by migrations; same value as above for local Postgres |
+   | `NEXTAUTH_SECRET` | Signs web sessions |
+   | `NEXTAUTH_URL` | App URL, `http://localhost:3000` locally |
+   | `MOBILE_JWT_SECRET` | Signs mobile API tokens |
+   | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token; only needed to upload photos |
+
+3. Run the migrations and create the first user:
    ```bash
    npm run db:migrate
-   ```
-
-4. (Optional) Seed the database:
-   ```bash
    npm run db:seed
    ```
+   There is no public signup, so a new database needs the seed. It creates `admin@contratos.com` with password `admin123`. Use these credentials for local development only.
 
-5. Start the development server:
+4. Start the app and open [http://localhost:3000](http://localhost:3000):
    ```bash
    npm run dev
    ```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Scripts
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start development server |
+| `npm run dev` | Start the development server |
 | `npm run build` | Build for production |
-| `npm run start` | Start production server |
+| `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
-| `npm run db:migrate` | Run Prisma migrations |
+| `npm test` | Run the tests |
+| `npm run db:migrate` | Create and apply migrations in development |
+| `npm run db:deploy` | Apply existing migrations |
 | `npm run db:studio` | Open Prisma Studio |
-| `npm run db:seed` | Seed the database |
+| `npm run db:seed` | Create the first user |
 
 ## Deployment
 
-Currently running locally. Planned deployment to Vercel + Supabase (Prisma schema is compatible).
+GitHub Actions deploys to Vercel after lint, tests, and build pass:
+
+- Push to `master`: production
+- Push to any other branch: preview
+
+Pull requests to `master` run the same checks. Vercel's own Git deployments are turned off in `vercel.json`.
+
+Builds on Vercel apply pending migrations automatically, **including preview builds**, so give previews their own database. Set `RUN_SEED=1` to also run the seed.
+
+To set the GitHub secrets the workflows need, run `vercel link` and then `scripts/setup-github-secrets.sh`.
+
+## Known limitations
+
+- Push notifications are not sent yet. The mobile API stores device tokens and reminders, but nothing delivers them, so expiry alerts only appear in the app.
+- There are no team accounts.
+
+## More documentation
+
+- [PRODUCT.md](PRODUCT.md): users, goals, and scope
+- [DESIGN.md](DESIGN.md): design system
+- [PRD-ios-mobile-app.md](PRD-ios-mobile-app.md): iOS app plan

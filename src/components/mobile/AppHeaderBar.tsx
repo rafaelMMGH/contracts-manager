@@ -29,7 +29,7 @@ export default function AppHeaderBar({ user, className }: AppHeaderBarProps) {
       <button
         type="button"
         onClick={() => profileSheet?.openProfile()}
-        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-[14px] font-semibold text-white shadow-brand transition-transform active:scale-[0.96]"
+        className="flex size-12 shrink-0 items-center justify-center rounded-full glass-orb text-[14px] font-semibold transition-transform active:scale-[0.96]"
         aria-label="Perfil"
       >
         {avatar}

@@ -334,7 +334,7 @@ export default function MobileMapOverlay({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex flex-col bg-[#F3F5F4] md:hidden"
+      className="fixed inset-0 z-[100] flex flex-col bg-bg md:hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Mapa de inmuebles"
@@ -354,7 +354,7 @@ export default function MobileMapOverlay({
         </button>
 
         {loading ? (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#F3F5F4]/80 backdrop-blur-sm">
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/80 backdrop-blur-sm">
             <Loader2 className="size-8 animate-spin text-brand-600" strokeWidth={2} />
             <p className="text-[13px] text-text-muted">
               Cargando ubicaciones…
@@ -489,20 +489,20 @@ function MapFloatingCard({
         <p className="truncate text-[13px] font-semibold tracking-tight text-text-primary">
           {house.title}
         </p>
-        <p className="truncate text-[10px] text-text-muted">
+        <p className="truncate text-[12px] text-text-muted">
           {house.address}
           {house.city ? ` · ${house.city}` : ''}
         </p>
         {house.rentMxn != null ? (
           <p className="pt-0.5 text-[13px] font-semibold tabular-nums text-text-primary">
             {formatRent(house.rentMxn)}
-            <span className="ml-1 text-[10px] font-medium text-text-muted">
+            <span className="ml-1 text-[12px] font-medium text-text-muted">
               / mes
             </span>
           </p>
         ) : (
-          <p className="pt-0.5 text-[10px] font-medium text-text-muted">
-            Sin renta activa
+          <p className="pt-0.5 text-[12px] font-medium text-text-muted">
+            Sin renta vigente
           </p>
         )}
       </button>

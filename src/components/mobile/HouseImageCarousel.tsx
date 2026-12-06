@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { ViewTransition } from 'react'
 import { cn } from '@/lib/utils'
 import StatusBadge from './StatusBadge'
+import NoPhoto from './NoPhoto'
 import type { MobileBadgeStatus } from './housePlaceholders'
 
 type HouseImageCarouselProps = {
@@ -30,7 +31,7 @@ export default function HouseImageCarousel({
   fullBleed = false,
   shareName,
 }: HouseImageCarouselProps) {
-  const slides = images.length > 0 ? images : []
+  const slides = images.filter(Boolean)
   const [index, setIndex] = useState(0)
   const scrollerRef = useRef<HTMLDivElement>(null)
 
@@ -47,9 +48,9 @@ export default function HouseImageCarousel({
     el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
   }
 
-  if (slides.length === 0) return null
-
-  const media = (
+  const media = slides.length === 0 ? (
+    <NoPhoto />
+  ) : (
     <div
       ref={scrollerRef}
       onScroll={onScroll}

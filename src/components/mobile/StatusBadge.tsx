@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { CONTRACT_STATE_LABEL } from '@/lib/contractStates'
 import type { MobileBadgeStatus } from './housePlaceholders'
 
 type StatusBadgeProps = {
@@ -13,7 +14,7 @@ const LABELS: Record<MobileBadgeStatus, string> = {
   disponible: 'Disponible',
   rentado: 'Rentado',
   por_vencer: 'Por vencer',
-  vencido: 'Vencido',
+  vencido: CONTRACT_STATE_LABEL.sinRenovar,
   mantenimiento: 'Mantenimiento',
 }
 
@@ -27,15 +28,15 @@ const STYLES = {
   },
   onImage: {
     disponible:
-      'border-emerald-100/55 bg-emerald-800/50 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md',
+      'border-emerald-100/55 bg-emerald-800/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
     rentado:
-      'border-yellow-100/50 bg-yellow-800/45 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md',
+      'border-yellow-100/50 bg-yellow-800/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
     por_vencer:
-      'border-red-100/55 bg-red-800/55 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md',
+      'border-red-100/55 bg-red-800/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
     vencido:
-      'border-red-100/55 bg-red-950/60 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md',
+      'border-red-100/55 bg-red-950/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
     mantenimiento:
-      'border-sky-100/45 bg-blue-950/55 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md',
+      'border-sky-100/45 bg-blue-950/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
   },
 } as const
 
@@ -56,7 +57,7 @@ export default function StatusBadge({
         'inline-flex items-center rounded-full font-medium leading-none',
         variant === 'onImage'
           ? 'border px-3.5 py-2 text-[12.5px]'
-          : 'px-2.5 py-1 text-[11px]',
+          : 'px-2.5 py-1 text-[12px]',
         STYLES[variant][status],
         className
       )}

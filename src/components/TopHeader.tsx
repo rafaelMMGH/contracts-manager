@@ -1,95 +1,72 @@
-'use client'
+"use client";
 
-import { usePathname } from 'next/navigation'
-import { signOut } from 'next-auth/react'
-import { LogOut, ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { usePathname } from "next/navigation";
+import {
+  Building2,
+  FileText,
+  Home,
+  KeyRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { Search } from "lucide-react";
+import CommandPalette, {
+  openCommandPalette,
+} from "@/components/desktop/CommandPalette";
+import { useShortcutLabel } from "@/components/desktop/commands";
+import HomeSearch from "@/components/desktop/HomeSearch";
 
-const PAGE_TITLES: Record<string, string> = {
-  '/': 'Dashboard',
-  '/houses': 'Inmuebles',
-  '/tenants': 'Inquilinos',
-  '/owners': 'Propietarios',
+const PAGES: { prefix: string; title: string; icon: LucideIcon }[] = [
+  { prefix: "/houses", title: "Inmuebles", icon: Building2 },
+  { prefix: "/contracts", title: "Contratos", icon: FileText },
+  { prefix: "/tenants", title: "Inquilinos", icon: Users },
+  { prefix: "/owners", title: "Propietarios", icon: KeyRound },
+];
+
+function getPage(pathname: string) {
+  return (
+    PAGES.find(
+      (p) => pathname === p.prefix || pathname.startsWith(p.prefix + "/"),
+    ) ?? {
+      title: "Inicio",
+      icon: Home,
+    }
+  );
 }
 
-function getPageTitle(pathname: string): string {
-  if (pathname === '/') return PAGE_TITLES['/']
-  if (/^\/contracts\/[^/]+\/pdf/.test(pathname)) return 'Contrato'
-  for (const [key, label] of Object.entries(PAGE_TITLES)) {
-    if (key === '/') continue
-    if (pathname === key || pathname.startsWith(key + '/')) return label
-  }
-  return 'Dashboard'
-}
-
-function getInitials(name?: string | null) {
-  if (!name) return '?'
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-}
-
-export default function TopHeader({
-  user,
-}: {
-  user: { name?: string | null; email?: string | null }
-}) {
-  const pathname = usePathname()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const title = getPageTitle(pathname)
-
-  if (pathname === '/') return null
+export default function TopHeader() {
+  const pathname = usePathname();
+  const { title, icon: Icon } = getPage(pathname);
+  const shortcut = useShortcutLabel();
+  // The home page carries its own <h1> (the greeting); elsewhere the header names the page.
+  const Title = pathname === "/" ? "p" : "h1";
 
   return (
-    <header className="relative z-40 flex h-14 shrink-0 items-center gap-4 border-b border-border bg-white/90 px-6 backdrop-blur-sm">
-      <h1 className="flex-1 text-[15px] font-semibold tracking-tight text-text-primary text-balance">
+    <header className="relative z-40 flex h-[52px] shrink-0 items-center gap-2 border-b border-border px-4">
+      <Icon className="size-4 shrink-0 text-text-secondary" strokeWidth={1.8} />
+      <Title className="truncate text-[14px] font-medium text-text-primary">
         {title}
-      </h1>
+      </Title>
 
-      <div className="relative">
-        <button
-          onClick={() => setMenuOpen((v) => !v)}
-          className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-200 hover:bg-brand-50 active:scale-[0.98]"
-          aria-expanded={menuOpen}
-          aria-haspopup="menu"
-        >
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-[11px] font-semibold text-white">
-            {getInitials(user.name)}
-          </div>
-          <span className="hidden text-[12px] font-medium text-text-primary sm:block">
-            {user.name?.split(' ')[0] ?? 'Usuario'}
-          </span>
-          <ChevronDown
-            className={`size-3.5 text-text-muted transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`}
-          />
-        </button>
-
-        {menuOpen ? (
-          <>
-            <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-            <div
-              role="menu"
-              className="absolute right-0 z-20 mt-1.5 w-48 overflow-hidden rounded-xl border border-border bg-white py-1 shadow-card-hover"
-            >
-              <div className="border-b border-slate-100 px-3 py-2.5">
-                <p className="truncate text-[12px] font-medium text-text-primary">{user.name}</p>
-                <p className="mt-0.5 truncate text-[10px] text-text-muted">{user.email}</p>
-              </div>
-              <button
-                role="menuitem"
-                onClick={() => signOut({ callbackUrl: '/login' })}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-[12px] text-slate-500 transition-colors duration-200 hover:bg-red-50 hover:text-red-700"
-              >
-                <LogOut className="size-3.5 shrink-0" strokeWidth={1.7} />
-                Cerrar sesión
-              </button>
-            </div>
-          </>
-        ) : null}
-      </div>
+      {/* Home shows the full search field here; other pages a compact button that opens ⌘K. */}
+      {pathname === "/" ? (
+        <div className="ml-auto w-full max-w-[440px]">
+          <HomeSearch />
+        </div>
+      ) : (
+      <button
+        type="button"
+        onClick={openCommandPalette}
+        className="ml-auto flex h-8 items-center gap-2 rounded-lg border border-border bg-white pl-2.5 pr-1.5 text-[13px] text-text-secondary transition-colors hover:bg-black/[0.02] hover:text-text-primary"
+      >
+        <Search className="size-3.5" strokeWidth={2} aria-hidden />
+        Buscar
+        <kbd className="ml-3 inline-flex h-5 items-center rounded-[5px] border border-border bg-black/[0.02] px-1.5 font-sans text-[12px] text-text-muted">
+          {shortcut}
+        </kbd>
+      </button>
+      )}
+      <CommandPalette />
     </header>
-  )
+  );
 }

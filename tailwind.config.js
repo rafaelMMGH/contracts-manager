@@ -18,18 +18,14 @@ module.exports = {
       },
       colors: {
         // Design system board: #3F5C48 / #727272 / #000000 / #FFFFFF
-        brand: {
-          50:  '#e8eee9',
-          100: '#d4ded7',
-          200: '#a8bdb0',
-          300: '#7c9a88',
-          400: '#5a7a64',
-          500: '#3f5c48',
-          600: '#334a3b',
-          700: '#2a3d31',
-          800: '#223028',
-          900: '#18211b',
-        },
+        // Brand ramp is variable-driven: olive forest on desktop,
+        // cool glass blue on the mobile shell (< md). See globals.css.
+        brand: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((k) => [
+            k,
+            `rgb(var(--brand-${k}) / <alpha-value>)`,
+          ])
+        ),
         slate: {
           50:  '#f8fafc',
           100: '#f1f5f9',
@@ -43,7 +39,7 @@ module.exports = {
           900: '#0f0f0f',
           950: '#000000',
         },
-        bg: '#f3f5f4',
+        bg: 'rgb(var(--bg) / <alpha-value>)',
         surface: '#ffffff',
         // shadcn semantic tokens (from :root in globals.css)
         background: 'var(--background)',
@@ -80,19 +76,24 @@ module.exports = {
         input: 'var(--input)',
         ring: 'var(--ring)',
         // App aliases (prefer brand-* for new UI)
-        'accent-hover': '#334a3b',
-        'accent-light': '#e8eee9',
-        'text-primary': '#000000',
-        'text-secondary': '#404040',
-        'text-muted': '#727272',
-        'status-ok': '#3f5c48',
+        'accent-hover': 'rgb(var(--brand-600) / <alpha-value>)',
+        'accent-light': 'rgb(var(--brand-50) / <alpha-value>)',
+        'text-primary': 'rgb(var(--ink) / <alpha-value>)',
+        'text-secondary': 'rgb(var(--ink-2) / <alpha-value>)',
+        'text-muted': 'rgb(var(--ink-3) / <alpha-value>)',
+        'status-ok': 'rgb(var(--brand-500) / <alpha-value>)',
+        crit: 'rgb(var(--crit) / <alpha-value>)',
+        warn: 'rgb(var(--warn) / <alpha-value>)',
+        'warn-fill': 'rgb(var(--warn-fill) / <alpha-value>)',
+        ok: 'rgb(var(--ok) / <alpha-value>)',
+        'ok-fill': 'rgb(var(--ok-fill) / <alpha-value>)',
         'status-warn': '#b45309',
         'status-crit': '#b91c1c',
       },
       boxShadow: {
-        card: '0 1px 3px 0 rgba(63, 92, 72, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04)',
-        'card-hover': '0 8px 24px 0 rgba(63, 92, 72, 0.14)',
-        brand: '0 4px 14px 0 rgba(63, 92, 72, 0.28)',
+        card: '0 1px 3px 0 rgb(var(--tint) / 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04)',
+        'card-hover': '0 8px 24px 0 rgb(var(--tint) / 0.14)',
+        brand: '0 4px 14px 0 rgb(var(--tint) / 0.28)',
       },
     },
   },

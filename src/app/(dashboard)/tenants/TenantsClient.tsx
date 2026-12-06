@@ -2,12 +2,13 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   useTransition,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   List,
   Mail,
@@ -80,7 +81,7 @@ function FormField({
     <div className="space-y-1">
       <label className="block text-[11px] font-medium tracking-wide text-[#64748b]">
         {label}
-        {required && <span className="ml-0.5 text-[#3f5c48]">*</span>}
+        {required && <span className="ml-0.5 text-brand-500">*</span>}
       </label>
       {children}
     </div>
@@ -291,7 +292,7 @@ function TenantMobileCard({
         aria-label={`${tenant.fullName}. Mantén pulsado para editar. Desliza a la izquierda para eliminar.`}
       >
         <div
-          className="flex size-[5.25rem] shrink-0 items-center justify-center rounded-[22px] bg-brand-700 text-[22px] font-semibold tracking-tight text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+          className="flex size-[5.25rem] shrink-0 items-center justify-center rounded-[22px] glass-orb text-[22px] font-semibold tracking-tight md:bg-brand-700 md:text-white"
           aria-hidden
         >
           {tenantInitials(tenant.fullName)}
@@ -357,6 +358,17 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
   }
 
   useRegisterMobileCreate('Nuevo inquilino', UserRoundPlus, openCreate)
+
+  // The home search's "Nuevo inquilino" action lands here with ?nuevo=1.
+  const searchParams = useSearchParams()
+  useEffect(() => {
+    if (searchParams.get('nuevo') !== '1') return
+    // Syncing from the URL: the link can be clicked while already on /tenants.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openCreate()
+    router.replace('/tenants', { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -424,7 +436,7 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
             style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}
           >
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef2ff]">
-              <Users className="h-5 w-5 text-[#3f5c48]" strokeWidth={1.8} />
+              <Users className="h-5 w-5 text-brand-500" strokeWidth={1.8} />
             </div>
             <p className="mb-1 text-[14px] font-medium text-[#1e293b]">
               Sin inquilinos

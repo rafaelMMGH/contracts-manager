@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import NoPhoto from './NoPhoto'
+import { CONTRACT_STATE_LABEL } from '@/lib/contractStates'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -198,7 +200,7 @@ export default function MobileHome({
 
   function emptyState() {
     return (
-      <div className="rounded-3xl bg-white p-8 text-center text-[13px] text-text-muted shadow-card">
+      <div className="liquid-glass-tile rounded-3xl p-8 text-center text-[13px] text-text-muted">
         {showList
           ? 'No hay contratos por vencer.'
           : 'No hay inmuebles en este filtro.'}
@@ -223,7 +225,7 @@ export default function MobileHome({
       {portfolioEmpty ? (
         <div className="-mb-28 flex min-h-0 flex-1 flex-col px-1 pb-28 pt-1">
           {!tipDismissed ? (
-            <div className="mb-2 flex items-start gap-4 rounded-3xl border border-border bg-white p-5">
+            <div className="liquid-glass-tile mb-2 flex items-start gap-4 rounded-3xl p-5">
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] leading-relaxed text-text-secondary">
                   Agrega un inmueble y empieza a registrar contratos, inquilinos
@@ -237,14 +239,14 @@ export default function MobileHome({
                   Descartar
                 </button>
               </div>
-              <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50">
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
                 <Home className="size-6 text-brand-600" strokeWidth={1.8} />
               </div>
             </div>
           ) : null}
 
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-black/[0.05]">
+            <div className="liquid-glass mb-4 flex size-16 items-center justify-center rounded-full">
               <Building2
                 className="size-7 text-text-muted"
                 strokeWidth={1.6}
@@ -308,7 +310,7 @@ export default function MobileHome({
                   tabIndex={filtersOpen ? 0 : -1}
                   className={cn(
                     'liquid-glass-flat flex h-11 shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[12px] font-medium transition-[transform,opacity] duration-200 active:scale-[0.97]',
-                    active ? 'liquid-glass-brand' : 'liquid-glass text-black'
+                    active ? 'liquid-glass-brand' : 'liquid-glass text-text-primary'
                   )}
                 >
                   <span
@@ -316,7 +318,7 @@ export default function MobileHome({
                       'flex size-8 items-center justify-center rounded-full',
                       active
                         ? 'bg-white/95 text-brand-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
-                        : 'bg-black/[0.06] text-black'
+                        : 'bg-brand-900/[0.06] text-text-primary'
                     )}
                   >
                     <Icon className="size-4" strokeWidth={1.75} />
@@ -374,7 +376,7 @@ export default function MobileHome({
               <h2 className="text-[15px] font-semibold text-text-primary">
                 Inmueble destacado
               </h2>
-              <span className="text-[11px] text-text-muted">
+              <span className="text-[12px] text-text-muted">
                 {filtered.length} resultado{filtered.length !== 1 ? 's' : ''}
               </span>
             </div>
@@ -515,14 +517,18 @@ function PropertyCard({
             aria-label={`Ver detalle de ${house.title}`}
             className="property-card__media relative aspect-[16/10] w-full overflow-hidden rounded-[2rem] text-left"
           >
-            <Image
-              src={house.image}
-              alt=""
-              fill
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, 400px"
-              priority={priority}
-            />
+            {house.image ? (
+              <Image
+                src={house.image}
+                alt=""
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 400px"
+                priority={priority}
+              />
+            ) : (
+              <NoPhoto />
+            )}
           </button>
 
         {/*
@@ -535,7 +541,7 @@ function PropertyCard({
           {/* Pills + open */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] px-2.5 py-1.5 text-[12px] font-medium text-text-primary">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/60 px-2.5 py-1.5 text-[12px] font-medium text-text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
                 <span
                   className={cn(
                     'size-2 shrink-0 rounded-full',
@@ -544,8 +550,8 @@ function PropertyCard({
                 />
                 {statusLabel}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] px-2.5 py-1.5 text-[12px] font-medium text-text-primary">
-                <TypeIcon className="size-3 text-emerald-600" strokeWidth={2.2} />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/60 px-2.5 py-1.5 text-[12px] font-medium text-text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                <TypeIcon className="size-3 text-brand-500" strokeWidth={2.2} />
                 {PROPERTY_TYPE_LABELS[house.propertyType]}
               </span>
             </div>
@@ -589,13 +595,13 @@ function PropertyCard({
             <div className="flex items-center">
               {tenantInitial ? (
                 <span
-                  className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-[12px] font-semibold text-white shadow-[0_0_0_2px_rgba(255,255,255,0.85)]"
+                  className="flex size-9 items-center justify-center rounded-full glass-orb text-[12px] font-semibold"
                   title={house.contractTenantName ?? undefined}
                 >
                   {tenantInitial}
                 </span>
               ) : (
-                <span className="flex size-9 items-center justify-center rounded-full bg-black/[0.06] text-text-secondary shadow-[0_0_0_2px_rgba(255,255,255,0.85)]">
+                <span className="flex size-9 items-center justify-center rounded-full bg-brand-50 text-brand-600 shadow-[0_0_0_2px_rgba(255,255,255,0.85)]">
                   <TypeIcon className="size-4" strokeWidth={1.75} />
                 </span>
               )}
@@ -607,7 +613,7 @@ function PropertyCard({
                 <span className="inline-flex shrink-0 items-center gap-1 text-rose-500">
                   <CalendarDays className="size-3.5" strokeWidth={2} />
                   {house.badgeStatus === 'vencido'
-                    ? 'Vencido'
+                    ? CONTRACT_STATE_LABEL.sinRenovar
                     : house.expiresInDays != null
                       ? `Vence en ${house.expiresInDays}d`
                       : 'Por vencer'}
@@ -633,7 +639,7 @@ const STATUS_PILL_LABEL: Record<MobileBadgeStatus, string> = {
   disponible: 'Disponible',
   rentado: 'Rentado',
   por_vencer: 'Por vencer',
-  vencido: 'Vencido',
+  vencido: CONTRACT_STATE_LABEL.sinRenovar,
   mantenimiento: 'Mantenimiento',
 }
 

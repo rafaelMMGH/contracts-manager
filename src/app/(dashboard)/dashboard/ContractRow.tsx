@@ -15,8 +15,8 @@ interface ContractRowProps {
 }
 
 function getDaysStyle(daysLeft: number) {
-  if (daysLeft <= 15) return { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca' }
-  if (daysLeft <= 30) return { bg: '#fffbeb', text: '#b45309', border: '#fde68a' }
+  if (daysLeft <= 15) return { bg: '#fef2f2', text: 'rgb(var(--crit))', border: '#fecaca' }
+  if (daysLeft <= 30) return { bg: '#fffbeb', text: 'rgb(var(--warn))', border: '#fde68a' }
   return { bg: '#f4f1ef', text: '#3d352e', border: '#d1c8c1' }
 }
 

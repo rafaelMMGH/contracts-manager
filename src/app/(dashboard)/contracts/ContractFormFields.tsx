@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Children, cloneElement, isValidElement, useId, useState } from 'react'
 
 type HouseOption = {
   id: string
@@ -34,6 +34,10 @@ type ContractFormFieldsProps = {
   showStatus?: boolean
 }
 
+/**
+ * The label wraps its control, so every field has an accessible name; the hint
+ * is linked with aria-describedby.
+ */
 function FormField({
   label,
   required,
@@ -45,14 +49,32 @@ function FormField({
   hint?: string
   children: React.ReactNode
 }) {
+  const hintId = useId()
+  const control = hint
+    ? Children.map(children, (child) =>
+        isValidElement<{ 'aria-describedby'?: string }>(child)
+          ? cloneElement(child, { 'aria-describedby': hintId })
+          : child
+      )
+    : children
   return (
     <div className="space-y-1">
-      <label className="block text-[11px] font-medium tracking-wide text-[#64748b]">
-        {label}
-        {required ? <span className="ml-0.5 text-[#3f5c48]">*</span> : null}
+      <label className="block space-y-1">
+        <span className="block text-[11px] font-medium tracking-wide text-[#64748b] md:text-[12px] md:tracking-normal md:text-text-secondary">
+          {label}
+          {required ? (
+            <span className="ml-0.5 text-brand-500 md:text-brand-600" aria-hidden>
+              *
+            </span>
+          ) : null}
+        </span>
+        {control}
       </label>
-      {children}
-      {hint ? <p className="text-[10px] text-[#94a3b8]">{hint}</p> : null}
+      {hint ? (
+        <p id={hintId} className="text-[10px] text-[#94a3b8] md:text-[12px] md:text-text-muted">
+          {hint}
+        </p>
+      ) : null}
     </div>
   )
 }

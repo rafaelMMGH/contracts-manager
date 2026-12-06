@@ -9,12 +9,16 @@ export type WorkspaceKpiData = {
   totalHouses: number
   activeContracts: number
   monthlyIncome: number
+  /** Rent of leases past their end with nothing replacing them (Sin renovar). */
+  lapsedIncome?: number
 }
 
-type ChipTone = 'coral' | 'amber' | 'lime'
+type KpiKey = 'totalHouses' | 'activeContracts' | 'monthlyIncome'
+
+type ChipTone = 'olive' | 'teal' | 'slate'
 
 const CARDS: {
-  key: keyof WorkspaceKpiData
+  key: KpiKey
   label: string
   href: string
   icon: LucideIcon
@@ -27,32 +31,40 @@ const CARDS: {
     label: 'Inmuebles',
     href: '/houses',
     icon: Home,
-    tone: 'coral',
+    tone: 'olive',
     format: (v) => String(v),
   },
   {
     key: 'activeContracts',
-    label: 'Contratos activos',
+    label: 'Contratos vigentes',
     href: '/contracts',
     icon: FileText,
-    tone: 'amber',
+    tone: 'teal',
     format: (v) => String(v),
   },
   {
     key: 'monthlyIncome',
-    label: 'Ingresos mensuales',
+    label: 'Renta vigente',
     href: '/contracts',
     icon: TrendingUp,
-    tone: 'lime',
+    tone: 'slate',
     format: formatCompactCurrency,
-    sub: 'renta activa',
+    sub: 'al mes',
   },
 ]
 
+/**
+ * Fjord chips — olive, deep teal, slate blue — shared by desktop and mobile.
+ * On mobile the first tile is the vivid olive pane, so its chip turns to
+ * white glass.
+ */
 const CHIP_CLASS: Record<ChipTone, string> = {
-  coral: 'bg-gradient-to-br from-orange-400 to-rose-500 shadow-[0_4px_12px_rgba(249,115,22,0.35)]',
-  amber: 'bg-gradient-to-br from-amber-300 to-orange-500 shadow-[0_4px_12px_rgba(245,158,11,0.35)]',
-  lime: 'bg-gradient-to-br from-lime-400 to-emerald-500 shadow-[0_4px_12px_rgba(132,204,22,0.35)]',
+  olive:
+    'bg-gradient-to-br from-brand-400 to-brand-600 shadow-[0_4px_12px_rgb(var(--brand-500)/0.35)] max-md:bg-none max-md:bg-white/90 max-md:text-brand-600 max-md:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_6px_14px_-6px_rgb(var(--tint)/0.35)]',
+  teal:
+    'bg-gradient-to-br from-[#4E9E9B] to-[#24615F] shadow-[0_4px_12px_rgba(46,122,120,0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgba(46,122,120,0.5)]',
+  slate:
+    'bg-gradient-to-br from-[#7F9BC2] to-[#4A6491] shadow-[0_4px_12px_rgba(98,128,170,0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgba(98,128,170,0.5)]',
 }
 
 type WorkspaceGlassKpisProps = {
@@ -71,11 +83,15 @@ export function WorkspaceGlassKpis({ data, className }: WorkspaceGlassKpisProps)
         {CARDS.map((card, i) => {
           const Icon = card.icon
           const value = data[card.key]
+          const vivid = i === 0
           return (
             <Link
               key={card.key}
               href={card.href}
-              className="kpi-card liquid-glass-tile flex min-h-[168px] w-[min(42vw,160px)] shrink-0 flex-col justify-between rounded-[28px] p-4 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] md:min-h-[200px] md:w-auto md:rounded-[32px] md:p-5"
+              className={cn(
+                'kpi-card liquid-glass-tile flex min-h-[168px] w-[min(42vw,160px)] shrink-0 flex-col justify-between rounded-[28px] p-4 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] md:min-h-[200px] md:w-auto md:rounded-[32px] md:p-5',
+                vivid && 'glass-vivid'
+              )}
               style={{ animationDelay: `${i * 75}ms` }}
             >
             <div className="flex items-start gap-2.5">
@@ -87,16 +103,20 @@ export function WorkspaceGlassKpis({ data, className }: WorkspaceGlassKpisProps)
               >
                 <Icon className="size-3.5" strokeWidth={2.2} />
               </span>
-              <span className="min-w-0 flex-1 text-right text-[13px] font-medium leading-snug text-text-primary">
+              <span className={cn('min-w-0 flex-1 text-right text-[13px] font-medium leading-snug text-text-primary', vivid && 'max-md:text-white')}>
                 {card.label}
               </span>
             </div>
               <div className="text-right">
-                <p className="tabular text-[40px] font-semibold leading-none tracking-tight text-text-primary md:text-[44px]">
+                <p className={cn('tabular text-[40px] font-semibold leading-none tracking-tight text-text-primary md:text-[44px]', vivid && 'max-md:text-white')}>
                   {card.format(value)}
                 </p>
-                {card.sub ? (
-                  <p className="mt-1.5 text-[11px] text-text-muted">{card.sub}</p>
+                {card.key === 'monthlyIncome' && data.lapsedIncome ? (
+                  <p className="mt-1.5 text-[12px] font-medium text-crit">
+                    + {formatCompactCurrency(data.lapsedIncome)} sin renovar
+                  </p>
+                ) : card.sub ? (
+                  <p className={cn('mt-1.5 text-[12px] text-text-muted', vivid && 'max-md:text-white/80')}>{card.sub}</p>
                 ) : null}
               </div>
             </Link>

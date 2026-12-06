@@ -58,7 +58,7 @@ function GlassCard({
     <div
       className={cn(
         'overflow-hidden rounded-[22px] border border-white/70',
-        'bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_rgba(63,92,72,0.08)]',
+        'bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_rgb(var(--tint)/0.12)]',
         'backdrop-blur-xl backdrop-saturate-150',
         className
       )}
@@ -174,7 +174,7 @@ export default function ProfileSheet({
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <GlassCard className="p-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-[15px] font-semibold text-white shadow-brand">
+                    <div className="flex size-14 shrink-0 items-center justify-center rounded-full glass-orb text-[15px] font-semibold">
                       {initials(user.name)}
                     </div>
                     <div className="min-w-0 flex-1">

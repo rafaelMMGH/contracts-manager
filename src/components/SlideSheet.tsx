@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 import { Drawer } from '@base-ui/react/drawer'
 import { cn } from '@/lib/utils'
 
@@ -57,7 +58,7 @@ function SheetChrome({
           <span className="h-1 w-10 rounded-full bg-black/15" aria-hidden />
         </div>
         <div className="flex w-full items-center justify-center border-b border-black/[0.06] px-4 pb-3.5 pt-1">
-          <h2 className="max-w-[70%] truncate text-center text-[17px] font-semibold tracking-tight text-[#1C1C1E]">
+          <h2 className="max-w-[70%] truncate text-center text-[17px] font-semibold tracking-tight text-text-primary">
             {title}
           </h2>
         </div>
@@ -76,7 +77,7 @@ function SheetChrome({
       {hasFooter ? (
         <div
           className={cn(
-            'apple-sheet-footer shrink-0 border-t border-black/[0.06] bg-[#F7F7F7]/95 px-5 pt-3',
+            'apple-sheet-footer shrink-0 border-t border-black/[0.06] bg-[#F7F7F7]/95 max-md:bg-white/70 max-md:backdrop-blur-xl px-5 pt-3',
             'pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xl'
           )}
         >
@@ -137,7 +138,7 @@ export default function SlideSheet({
               className={cn(
                 'apple-drawer-popup apple-sheet',
                 'relative flex max-h-[min(92dvh,820px)] w-full flex-col overflow-hidden outline-none',
-                'rounded-t-[28px] bg-[#F7F7F7]',
+                'rounded-t-[28px] bg-[#F7F7F7] max-md:bg-[linear-gradient(170deg,#f8fbff_0%,#e9f1fd_100%)]',
                 'shadow-[0_-12px_40px_rgba(15,23,42,0.14)]'
               )}
             >
@@ -160,38 +161,120 @@ export default function SlideSheet({
   if (!keepMounted && !open) return null
 
   return (
+    <DesktopPanel open={open} onClose={onClose} title={title} width={width} footer={footer}>
+      {children}
+    </DesktopPanel>
+  )
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Web shell (md+) sheet: a right-hand panel with a titled header and a close
+ * button. Focus moves in on open, stays inside while open (Tab wraps), and
+ * returns to whatever opened it on close.
+ */
+function DesktopPanel({
+  open,
+  onClose,
+  title,
+  width,
+  footer,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  width: number
+  footer?: React.ReactNode
+  children: React.ReactNode
+}) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement as HTMLElement | null
+    const panel = panelRef.current
+    // First form control if there is one, else the close button.
+    const first =
+      panel?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
+      ) ??
+      panel?.querySelector<HTMLElement>(FOCUSABLE)
+    first?.focus()
+
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Tab' || !panel) return
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.offsetParent !== null
+      )
+      if (items.length === 0) return
+      const firstEl = items[0]
+      const lastEl = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === firstEl) {
+        e.preventDefault()
+        lastEl.focus()
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault()
+        firstEl.focus()
+      }
+    }
+    panel?.addEventListener('keydown', onKey)
+    return () => {
+      panel?.removeEventListener('keydown', onKey)
+      opener?.focus?.()
+    }
+  }, [open])
+
+  const hasFooter = footer != null && footer !== false
+
+  return (
     <>
       <div
-        aria-hidden={!open}
+        aria-hidden
         onClick={onClose}
         className={cn(
-          'fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]',
-          'transition-opacity duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
-          'motion-reduce:transition-none',
+          'fixed inset-0 z-40 bg-black/20',
+          'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal={open}
         aria-hidden={!open}
-        aria-label={title}
+        aria-labelledby={titleId}
         style={{ ['--sheet-width' as string]: `${width}px` }}
         className={cn(
-          'apple-sheet fixed z-50 flex flex-col bg-[#F7F7F7]',
-          'left-1/2 top-[8vh] w-[min(calc(100%-2rem),var(--sheet-width))] max-h-[84vh]',
-          '-translate-x-1/2 rounded-[28px]',
-          'shadow-[0_24px_64px_rgba(15,23,42,0.18)]',
-          'transition-[transform,opacity] duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
-          'will-change-transform motion-reduce:transition-none',
-          open
-            ? 'translate-y-0 opacity-100'
-            : 'pointer-events-none translate-y-8 opacity-0'
+          'fixed bottom-2 right-2 top-2 z-50 flex w-[min(calc(100%-1rem),var(--sheet-width))] flex-col',
+          'overflow-hidden rounded-xl border border-border bg-white',
+          'shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)]',
+          'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          open ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-6 opacity-0'
         )}
       >
-        <SheetChrome title={title} footer={footer}>
-          {children}
-        </SheetChrome>
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border pl-5 pr-3">
+          <h2 id={titleId} className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text-primary">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/[0.05] hover:text-text-primary"
+          >
+            <X className="size-4" strokeWidth={2} />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        {hasFooter ? (
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-white px-5 py-3">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </>
   )

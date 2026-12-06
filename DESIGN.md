@@ -1,17 +1,17 @@
 ---
 name: Contratos
-description: Mexican arrendamiento operations — olive forest primary, Lufga, stucco-light surfaces
+description: Mexican arrendamiento operations — olive forest primary, Lufga, cold Fjord aurora
 colors:
   brand: "#3F5C48"
   brand-hover: "#334A3B"
   brand-deep: "#2A3D31"
   brand-soft: "#E8EEE9"
   brand-muted: "#D4DED7"
-  gray: "#727272"
-  black: "#000000"
+  gray: "#66767E"
+  black: "#0E171C"
   white: "#FFFFFF"
-  bg: "#F3F5F4"
-  border: "#D9E3DF"
+  bg: "#E6EEF1"
+  border: "#D2DEE2"
   status-ok: "#3F5C48"
   status-warn: "#B45309"
   status-crit: "#B91C1C"
@@ -54,7 +54,12 @@ components:
 
 ## Overview
 
-Operational UI for Mexican property managers. Brand voice is **olive forest** `#3F5C48` on stucco-light surfaces, with **Lufga** as the single typeface (Regular / Medium / SemiBold / Bold). Expression lives in precise weight, color, and spacing — not decoration.
+Operational UI for Mexican property managers, with **Lufga** as the single typeface (Regular / Medium / SemiBold / Bold). Expression lives in precise weight, color, and spacing — not decoration.
+
+There are two shells with two palettes, split at the `md` breakpoint:
+
+- **Mobile shell (`< md`):** olive forest `#3F5C48` on a cold **Fjord** aurora, with vivid liquid glass (see the last section).
+- **Web shell (`md+`):** a neutral canvas, white panels and a **single blue accent** `#2F80F7`. This is deliberate: the web shell is a dense desk tool and reads calmer without the aurora. See *Web shell* below.
 
 Mode: **Operate** (dashboard, CRUD, mobile shell).
 
@@ -63,20 +68,20 @@ Mode: **Operate** (dashboard, CRUD, mobile shell).
 | Token | Hex | Role |
 |---|---|---|
 | Brand | `#3F5C48` | Primary actions, accents, active states |
-| Gray | `#727272` | Secondary / muted text |
-| Black | `#000000` | Primary text, high-emphasis labels |
+| Slate muted | `#66767E` | Muted text (secondary text `#3A4A52`) |
+| Slate ink | `#0E171C` | Primary text, high-emphasis labels |
 | White | `#FFFFFF` | Surfaces, inverse text on brand |
 
 Supporting (derived for product chrome, not on the board):
 
-- Page background `#F3F5F4`
+- Page background `#E6EEF1`
 - Soft brand wash `#E8EEE9`
-- Border `#D9E3DF`
-- Workspace mesh: stucco & limestone (`#EDE8E1` / `#E2DDD4` / `#D8D2C8` on `#F6F4F0`), applied edge-to-edge on dashboard `main` (not login; not sheets/dialogs)
+- Border `#D2DEE2`
+- Workspace mesh: **Fjord aurora**, with deep teal `#2E7A78`, slate blue `#6280AA`, ice `#A0D2E2` and one low olive glow on `#E6EEF1` → `#DEE8EC`, applied edge-to-edge on dashboard `main` in the **mobile shell only** (not login; not sheets/dialogs). The web shell paints `.workspace-mesh` flat `#FBFBFC`. Channels: `--fjord-teal`, `--fjord-slate`, `--fjord-ice`, used only for ambient light and gradient endpoints
 - Status ok / Disponible may share brand green `#3F5C48`
 - Warn / crit keep amber and red for status semantics
 
-Do not reintroduce retired primaries (`#1a7a56`, `#215A4E`, `#4A4038`, `#3F3A48`); `#3F5C48` is normative.
+Do not reintroduce retired primaries (`#1a7a56`, `#215A4E`, `#4A4038`, `#3F3A48`). `#3F5C48` is normative on mobile; `#2F80F7` is normative on web.
 
 ## Typography
 
@@ -112,12 +117,71 @@ Primary buttons / filled accents use `{colors.brand}` on white text. Status badg
 **Do**
 
 - Use Lufga at 400/500/600/700 only
-- Drive interactive color from `#3F5C48`
+- Drive interactive color from the shell's brand token (`brand-500`): olive on mobile, blue on web
 - Keep Spanish product copy and MXN formatting
-- Keep workspace mesh in stucco / limestone family
+- Keep workspace mesh in the cold Fjord family (teal / slate / ice); no warm stone, cream, or coral
 
 **Don't**
 
 - Swap in another display font for “premium”
 - Use purple, cream+brass fashion meshes, or lavender/blush/peach as primary atmosphere
 - Add decorative glass / gradient text
+
+## Mobile shell — vibrant liquid glass (`< md`)
+
+The mobile web app (below the `md` breakpoint) layers a **vibrant liquid-glass** treatment over the olive palette: olive brand, slate ink, Fjord aurora.
+
+- **Tokens:** brand, ink and tint colors are RGB-channel CSS variables (`--brand-50…900`, `--ink`, `--ink-2`, `--ink-3`, `--bg`, `--line`, `--tint`, `--fjord-*`) defined in `:root` in `globals.css`. The web shell remaps them at `md+` (see below); mobile uses the base values.
+- **Palette:** olive `brand-500` `#3F5C48` (`brand-600` `#334A3B` for text on white glass), slate ink `#0E171C`, secondary `#3A4A52`, muted `#66767E`.
+- **Ambient light:** the shared Fjord `.workspace-mesh` is painted onto the scroll container, so the glass panes scroll over a fixed field of cold color.
+- **Glass layers:** `.liquid-glass-tile` (bright white panes with a specular `::before` sheen), `.glass-vivid` (one olive → deep-teal tinted pane per screen, white text, e.g. the first KPI tile), `.liquid-glass` (controls), `.liquid-glass-brand` / `.floating-tab-fab` / `.btn-primary` (glossy olive → deep-teal gradient), `.glass-orb` (avatars), `.floating-tab-glass` + `.floating-tab-lens` (tab bar and its active-tab capsule).
+- **Elevation:** diffuse, hue-tinted shadows with a negative spread (`0 24px 48px -18px rgb(var(--tint) / .28)`) plus a 1px white inner top highlight. Never hard or black shadows.
+- **Contrast:** text sits on white glass (≥ 0.6 white) or on the vivid pane in white; never put body text directly on the aurora except the page title in ink.
+- **Don't:** use neon fills, more than one vivid pane in view, or gradient text. Status colors (available / expiring / expired) keep their meaning.
+
+## Web shell — neutral canvas, single blue accent (`md+`)
+
+The web app at `md` and up (sidebar + top header) is a calm desk tool. It remaps the same RGB-channel tokens in a `@media (min-width: 768px) :root` block in `globals.css`; components keep using `brand-*`, `text-*`, `border` and never hard-code the accent.
+
+| Token | Value | Role |
+|---|---|---|
+| `brand-500` | `#2F80F7` | The accent hue: dots, progress, selected washes, large text. Never a fill under small white text (3.8:1) |
+| `brand-600` | `#1E68DC` | Primary button fill (white text 5.2:1), brand text and links on white, focus ring |
+| `brand-700` | `#1A54B4` | Primary button hover |
+| `brand-50` | `#EFF5FF` | Soft accent wash (selected rows, Rentado chip) |
+| `ink` | `#171719` | Primary text |
+| `ink-2` | `#5C5C62` | Secondary text |
+| `ink-3` | `#6B6B72` | Muted text, captions, metadata. Passes 4.5:1 on white and on `bg` |
+| `bg` | `#F4F4F6` | Sidebar and app background |
+| `line` | `#E7E7EB` | Hairline borders and dividers |
+| Canvas | `#FBFBFC` | `.workspace-mesh` on `main`: flat, no aurora |
+
+**Color is for status, not decoration.** The accent marks what you can act on; hue otherwise appears only as status:
+
+| Status | Text | Tint | Use |
+|---|---|---|---|
+| Crítico | `#B91C1C` | `#B91C1C` @ 10% | Sin renovar, vence en ≤ 15 días |
+| Aviso | `#B45309` | `#F59E0B` @ 14% | Vence en 16–30 días, Mantenimiento |
+| Disponible | `#2E7D32` | `#4CAF50` @ 12% | Inmueble disponible |
+| Rentado | `brand-600` | `brand-50` | Inmueble rentado |
+
+Exception: the three Cartera tiles on the web home carry a small tinted icon chip for identity, in non-status hues only: Renta vigente `brand-600`, Ocupación `--fjord-teal`, Contratos vigentes `--fjord-slate` (icon `#4A648C` for contrast). Never green, amber or red there.
+
+**Contract states** — one vocabulary on every surface (home, search, Contratos, sheets); labels live in `src/lib/contractStates.ts`. Database enums stay `ACTIVE / EXPIRED / CANCELLED`.
+
+| State | Meaning | Counted as |
+|---|---|---|
+| Vigente | In force today (end date today or later) | Renta vigente, Contratos vigentes |
+| Por vencer | A Vigente contract ending within 60 days; a band, not a separate state | Vigente |
+| Sin renovar | Latest lease of a house still Rentado, past its end date, nothing replacing it | Its own row/count; rent shown as "$X/mes sin renovar", never folded into Renta vigente |
+| Terminado | Ended or cancelled; history | Terminados |
+
+Never show "Activo" or "Vencido" to people on the web shell. A money figure that is $0 because leases lapsed always carries the "sin renovar" amount beside it.
+
+Icons in panels, KPI rows, tiles and lists are neutral (`ink-2` on a `black/[0.04]` square). No per-item or per-position rainbow tints, and no file-type colors.
+
+- **Focus:** one ring for every control, set globally in `globals.css`: `2px solid brand-600`, offset 2px. Rows inside a panel add `.focus-inset` (offset −2px). Components don't add their own `ring-*` focus styles.
+- **Surfaces:** white panels with a 1px `line` border and 12px radius, no shadow. The inset content frame (sidebar on `bg`, page on a white framed pane) is app chrome, not a card. Panels are never nested inside another panel; sub-items inside a panel use dividers or a `black/[0.035]` fill.
+- **Type scale:** page title 28px/600, panel title 15px/600, row text 14px, metadata 12.5px (`ink-3`). Nothing below 12px.
+- **Home layout:** the expiry queue leads. Greeting and search, then *Vencimientos* (60-day horizon plus the queue) beside a compact *Cartera* summary, then contracts in progress, properties and recent activity.
+- **Don't:** bring the Fjord aurora, olive or liquid glass up into the web shell, or tint icons by category.

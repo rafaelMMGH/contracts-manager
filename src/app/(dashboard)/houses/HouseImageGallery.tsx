@@ -164,7 +164,7 @@ export default function HouseImageGallery({
               onDragEnd={onDragEnd}
               className={cn(
                 'group relative aspect-square overflow-hidden rounded-xl border border-black/[0.08] bg-[#f8fafc]',
-                dragIndex === i && 'opacity-60 ring-2 ring-[#3f5c48]/40'
+                dragIndex === i && 'opacity-60 ring-2 ring-brand-500/40'
               )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -216,7 +216,7 @@ export default function HouseImageGallery({
           type="button"
           disabled={disabled || uploading || images.length >= MAX_HOUSE_IMAGES}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-[#cbd5e1] bg-white px-3 py-2 text-[12px] font-medium text-[#475569] transition hover:border-[#3f5c48]/40 hover:text-[#3f5c48] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-[#cbd5e1] bg-white px-3 py-2 text-[12px] font-medium text-[#475569] transition hover:border-brand-500/40 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {uploading ? (
             <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />

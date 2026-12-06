@@ -91,10 +91,15 @@ export function contractStatusFromExpiration(
   return expirationDate.getTime() > now.getTime() ? 'ACTIVE' : 'EXPIRED'
 }
 
-/** Local calendar YYYY-MM-DD (avoids UTC day shift). */
+/**
+ * YYYY-MM-DD for a stored contract date. Contract dates are saved from a
+ * "YYYY-MM-DD" form value, which `new Date()` reads as UTC midnight, so they
+ * are read back in UTC. Local getters shift them a day early west of UTC
+ * (e.g. Mexico), and re-saving an edit would move the contract a day.
+ */
 export function toLocalDateStr(date: Date) {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
+  const y = date.getUTCFullYear()
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
 }

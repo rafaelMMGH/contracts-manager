@@ -6,57 +6,129 @@
 @import "shadcn/tailwind.css";
 
 @layer base {
+  /*
+   * Theme channels (space-separated RGB so Tailwind can apply <alpha-value>).
+   * One palette for every breakpoint: olive forest brand, cold slate ink,
+   * on the "Fjord" aurora (deep teal · slate blue · ice) — see .workspace-mesh.
+   */
+  :root {
+    --brand-50: 232 238 233;
+    --brand-100: 212 222 215;
+    --brand-200: 168 189 176;
+    --brand-300: 124 154 136;
+    --brand-400: 90 122 100;
+    --brand-500: 63 92 72;
+    --brand-600: 51 74 59;
+    --brand-700: 42 61 49;
+    --brand-800: 34 48 40;
+    --brand-900: 24 33 27;
+    --bg: 230 238 241;
+    --ink: 14 23 28;
+    --ink-2: 58 74 82;
+    --ink-3: 102 118 126;
+    --line: 210 222 226;
+    /* Shadow / glass tint — olive pulled toward teal */
+    --tint: 42 82 78;
+    /* Fjord aurora — ambient light + gradient endpoints only */
+    /* Status (both shells): crit = Sin renovar / 0–15 d, warn = 16–30 d, ok = healthy. */
+    --crit: 185 28 28; /* #B91C1C */
+    --warn: 180 83 9; /* #B45309, text */
+    --warn-fill: 245 158 11; /* #F59E0B, dots and bars */
+    --ok: 46 125 50; /* #2E7D32, text */
+    --ok-fill: 76 175 80; /* #4CAF50, dots and bars */
+    --fjord-teal: 46 122 120;
+    --fjord-slate: 98 128 170;
+    --fjord-ice: 160 210 226;
+  }
+
+  /*
+   * Web shell (md+): neutral canvas, white cards, single blue accent.
+   * Mobile (< md) keeps the olive / Fjord palette above.
+   */
+  @media (min-width: 768px) {
+    :root {
+      --brand-50: 239 245 255;
+      --brand-100: 219 232 254;
+      --brand-200: 191 215 254;
+      --brand-300: 147 187 253;
+      --brand-400: 96 158 250;
+      --brand-500: 47 128 247;
+      --brand-600: 30 104 220;
+      --brand-700: 26 84 180;
+      --brand-800: 27 68 140;
+      --brand-900: 25 52 100;
+      --bg: 244 244 246;
+      --ink: 23 23 25;
+      --ink-2: 92 92 98;
+      --ink-3: 107 107 114; /* #6B6B72: ≥ 4.5:1 on white and on --bg */
+      --line: 231 231 235;
+      --tint: 23 23 25;
+    }
+  }
+
   html {
-    background-color: #f3f5f4;
-    color: #000000;
+    background-color: rgb(var(--bg));
+    color: rgb(var(--ink));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #f3f5f4;
-    color: #000000;
+    background-color: rgb(var(--bg));
+    color: rgb(var(--ink));
     font-family: var(--font-sans), Lufga, system-ui, sans-serif;
   }
 
   ::selection {
-    background-color: rgba(63, 92, 72, 0.18);
-    color: #000000;
+    background-color: rgb(var(--brand-500) / 0.18);
+    color: rgb(var(--ink));
   }
 
   ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: #eef2f0; }
-  ::-webkit-scrollbar-thumb { background: #c5d0cb; border-radius: 2px; }
-  ::-webkit-scrollbar-thumb:hover { background: #3f5c48; }
+  ::-webkit-scrollbar-track { background: rgb(var(--brand-50)); }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--brand-200)); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--brand-500)); }
+  /* Web shell: neutral, quiet scrollbars; the accent is for actions, not chrome. */
+  @media (min-width: 768px) {
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgb(var(--ink) / 0.14);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--ink) / 0.28); }
+  }
 
   :root {
-    --background: #f3f5f4;
-    --foreground: #000000;
+    --background: rgb(var(--bg));
+    --foreground: rgb(var(--ink));
     --card: #ffffff;
-    --card-foreground: #000000;
+    --card-foreground: rgb(var(--ink));
     --popover: #ffffff;
-    --popover-foreground: #000000;
-    --primary: #3f5c48;
+    --popover-foreground: rgb(var(--ink));
+    --primary: rgb(var(--brand-500));
     --primary-foreground: #ffffff;
-    --secondary: #e8eee9;
-    --secondary-foreground: #000000;
-    --muted: #e8eee9;
-    --muted-foreground: #727272;
-    --accent: #e8eee9;
-    --accent-foreground: #3f5c48;
-    --destructive: #b91c1c;
-    --border: #d9e3df;
-    --input: #d9e3df;
-    --ring: #3f5c48;
+    --secondary: rgb(var(--brand-50));
+    --secondary-foreground: rgb(var(--ink));
+    --muted: rgb(var(--brand-50));
+    --muted-foreground: rgb(var(--ink-3));
+    --accent: rgb(var(--brand-50));
+    --accent-foreground: rgb(var(--brand-500));
+    --destructive: rgb(var(--crit));
+    --border: rgb(var(--line));
+    --input: rgb(var(--line));
+    --ring: rgb(var(--brand-500));
     --radius: 0.625rem;
     --sidebar: #ffffff;
-    --sidebar-foreground: #000000;
-    --sidebar-primary: #3f5c48;
+    --sidebar-foreground: rgb(var(--ink));
+    --sidebar-primary: rgb(var(--brand-500));
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e8eee9;
-    --sidebar-accent-foreground: #3f5c48;
-    --sidebar-border: #d9e3df;
-    --sidebar-ring: #3f5c48;
+    --sidebar-accent: rgb(var(--brand-50));
+    --sidebar-accent-foreground: rgb(var(--brand-500));
+    --sidebar-border: rgb(var(--line));
+    --sidebar-ring: rgb(var(--brand-500));
   }
 }
 
@@ -77,17 +149,22 @@
     font-weight: 500;
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
-    background-color: #3f5c48;
+    background-color: rgb(var(--brand-500));
     color: #ffffff;
     transition-property: color, background-color, transform, box-shadow;
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
   .btn-primary:hover {
-    background-color: #334a3b;
-    box-shadow: 0 4px 12px rgba(63, 92, 72, 0.25);
+    background-color: rgb(var(--brand-600));
+    box-shadow: 0 4px 12px rgb(var(--tint) / 0.25);
   }
   .btn-primary:active { transform: scale(0.97); }
+  /* Web shell: brand-500 is too light under small white text; fill is 600, hover 700, flat. */
+  @media (min-width: 768px) {
+    .btn-primary { background-color: rgb(var(--brand-600)); }
+    .btn-primary:hover { background-color: rgb(var(--brand-700)); box-shadow: none; }
+  }
 
   .btn-ghost {
     display: inline-flex;
@@ -97,14 +174,14 @@
     font-weight: 400;
     padding: 0.5rem 0.875rem;
     border-radius: 0.5rem;
-    color: #727272;
+    color: rgb(var(--ink-3));
     transition-property: color, background-color, transform;
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
   .btn-ghost:hover {
-    color: #000000;
-    background-color: #e8eee9;
+    color: rgb(var(--ink));
+    background-color: rgb(var(--brand-50));
   }
   .btn-ghost:active { transform: scale(0.97); }
 
@@ -127,7 +204,7 @@
     padding: 0.875rem 1.25rem;
     font-size: 0.9375rem;
     font-weight: 600;
-    box-shadow: 0 8px 20px rgba(63, 92, 72, 0.28);
+    box-shadow: 0 8px 20px rgb(var(--tint) / 0.28);
   }
   .apple-sheet-footer .btn-ghost {
     width: 100%;
@@ -147,8 +224,8 @@
     min-height: 2.75rem;
   }
   .apple-sheet .field-input:focus {
-    border-color: #3f5c48;
-    box-shadow: 0 0 0 3px rgba(63, 92, 72, 0.12);
+    border-color: rgb(var(--brand-500));
+    box-shadow: 0 0 0 3px rgb(var(--tint) / 0.12);
   }
 
   .action-btn {
@@ -158,19 +235,19 @@
     width: 1.875rem;
     height: 1.875rem;
     border-radius: 0.375rem;
-    color: #727272;
+    color: rgb(var(--ink-3));
     transition-property: color, background-color, transform;
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
   .action-btn:hover {
-    color: #000000;
-    background-color: #e8eee9;
+    color: rgb(var(--ink));
+    background-color: rgb(var(--brand-50));
   }
   .action-btn:active { transform: scale(0.90); }
 
   .action-btn-danger:hover {
-    color: #b91c1c;
+    color: rgb(var(--crit));
     background-color: rgba(185, 28, 28, 0.08);
   }
 
@@ -179,26 +256,29 @@
     padding: 0.4375rem 0.75rem;
     font-size: 0.8125rem;
     border-radius: 0.5rem;
-    border: 1px solid #d9e3df;
+    border: 1px solid rgb(var(--line));
     background: #ffffff;
-    color: #000000;
+    color: rgb(var(--ink));
     outline: none;
     transition: border-color 150ms, box-shadow 150ms;
   }
   .field-input:focus {
-    border-color: #3f5c48;
-    box-shadow: 0 0 0 3px rgba(63, 92, 72, 0.12);
+    border-color: rgb(var(--brand-500));
+    box-shadow: 0 0 0 3px rgb(var(--tint) / 0.12);
   }
-  .field-input::placeholder { color: #727272; }
+  .field-input::placeholder { color: rgb(var(--ink-3)); }
 
-  /* Stucco & limestone mesh — warm stone for workspace surfaces */
+  /* Fjord aurora — cold olive light field, shared by desktop and mobile.
+     Painted on the scroll container so glass panes float over it. */
   .workspace-mesh {
     background:
-      radial-gradient(ellipse 90% 70% at 14% 10%, rgba(237, 232, 225, 0.95), transparent 58%),
-      radial-gradient(ellipse 80% 60% at 88% 14%, rgba(226, 221, 212, 0.85), transparent 52%),
-      radial-gradient(ellipse 70% 55% at 72% 78%, rgba(216, 210, 200, 0.55), transparent 55%),
-      radial-gradient(ellipse 55% 45% at 18% 82%, rgba(232, 240, 237, 0.35), transparent 50%),
-      linear-gradient(165deg, #f7f5f1 0%, #f6f4f0 45%, #f3f0ea 100%);
+      radial-gradient(circle at 100% 0%, rgb(var(--fjord-teal) / 0.5), transparent 38%),
+      radial-gradient(circle at 0% 14%, rgb(var(--fjord-ice) / 0.55), transparent 34%),
+      radial-gradient(circle at 78% 34%, rgb(var(--fjord-slate) / 0.4), transparent 32%),
+      radial-gradient(circle at 0% 62%, rgb(var(--fjord-teal) / 0.3), transparent 34%),
+      radial-gradient(circle at 104% 76%, rgb(var(--brand-500) / 0.28), transparent 30%),
+      radial-gradient(circle at 20% 100%, rgb(var(--fjord-ice) / 0.45), transparent 36%),
+      linear-gradient(180deg, #e6eef1 0%, #dee8ec 45%, #e2ebee 100%);
   }
 
   /* Portrait KPI tiles — frosted glass on mesh */
@@ -207,11 +287,10 @@
     isolation: isolate;
     background: linear-gradient(
       165deg,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(255, 255, 255, 0.52) 100%
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.74) 100%
     );
-    backdrop-filter: blur(28px) saturate(1.45);
-    -webkit-backdrop-filter: blur(28px) saturate(1.45);
+    /* No backdrop blur: tiles sit on the static mesh, blur would cost GPU for nothing. */
     border: 1px solid rgba(255, 255, 255, 0.82);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.95),
@@ -229,7 +308,7 @@
 
   /* Property detail CTA — progressive frosted dissolve (blur on ::before only) */
   .property-detail-cta-bar {
-    --surface: #f6f5f2;
+    --surface: #e3ecef;
     position: fixed;
     left: 0;
     right: 0;
@@ -288,8 +367,8 @@
     border: 1px solid rgba(255, 255, 255, 0.78);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -0.5px 0 rgba(63, 92, 72, 0.06),
-      0 8px 28px rgba(63, 92, 72, 0.1),
+      inset 0 -0.5px 0 rgb(var(--tint) / 0.06),
+      0 8px 28px rgb(var(--tint) / 0.1),
       0 2px 6px rgba(0, 0, 0, 0.04);
   }
 
@@ -298,25 +377,23 @@
     isolation: isolate;
     background: linear-gradient(
       165deg,
-      rgba(80, 110, 88, 0.94) 0%,
-      rgba(63, 92, 72, 0.9) 100%
+      rgb(var(--brand-400) / 0.94) 0%,
+      rgb(var(--tint) / 0.9) 100%
     );
-    backdrop-filter: blur(22px) saturate(1.4);
-    -webkit-backdrop-filter: blur(22px) saturate(1.4);
     border: 1px solid rgba(255, 255, 255, 0.32);
     color: #ffffff;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.38),
       inset 0 -0.5px 0 rgba(0, 0, 0, 0.12),
-      0 10px 28px rgba(63, 92, 72, 0.32),
-      0 2px 6px rgba(63, 92, 72, 0.14);
+      0 10px 28px rgb(var(--tint) / 0.32),
+      0 2px 6px rgb(var(--tint) / 0.14);
   }
 
   /* Chip / dense controls — glass edge, no drop shadow */
   .liquid-glass-flat {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -0.5px 0 rgba(63, 92, 72, 0.06);
+      inset 0 -0.5px 0 rgb(var(--tint) / 0.06);
   }
 
   .liquid-glass-brand.liquid-glass-flat {
@@ -385,14 +462,14 @@
     isolation: isolate;
     background: linear-gradient(
       165deg,
-      rgba(80, 110, 88, 0.98) 0%,
-      rgba(63, 92, 72, 0.95) 100%
+      rgb(var(--brand-400) / 0.98) 0%,
+      rgb(var(--tint) / 0.95) 100%
     );
     border: 1px solid rgba(255, 255, 255, 0.35);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.4),
       inset 0 -0.5px 0 rgba(0, 0, 0, 0.14),
-      0 12px 28px rgba(63, 92, 72, 0.38),
+      0 12px 28px rgb(var(--tint) / 0.38),
       0 4px 10px rgba(15, 23, 42, 0.12);
   }
 
@@ -407,7 +484,7 @@
     border: 0;
     background: transparent;
     cursor: pointer;
-    filter: drop-shadow(0 4px 10px rgba(63, 92, 72, 0.35));
+    filter: drop-shadow(0 4px 10px rgb(var(--tint) / 0.35));
   }
 
   .mobile-map-pin__dot {
@@ -416,7 +493,7 @@
     height: 18px;
     border-radius: 9999px;
     border: 2.5px solid #ffffff;
-    background: linear-gradient(165deg, #506e58 0%, #3f5c48 100%);
+    background: linear-gradient(165deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-600)) 100%);
     transform: translateY(-6px);
   }
 
@@ -425,7 +502,7 @@
   }
 
   .mobile-map-pin--selected {
-    filter: drop-shadow(0 6px 14px rgba(63, 92, 72, 0.5));
+    filter: drop-shadow(0 6px 14px rgb(var(--tint) / 0.5));
     z-index: 2;
   }
 
@@ -478,7 +555,7 @@
       );
     }
     .liquid-glass-brand {
-      background: #3f5c48;
+      background: rgb(var(--brand-500));
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -488,7 +565,7 @@
       -webkit-backdrop-filter: none;
     }
     .floating-tab-fab {
-      background: #3f5c48;
+      background: rgb(var(--brand-500));
     }
   }
 }
@@ -522,7 +599,7 @@
 }
 .kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(63, 92, 72, 0.12);
+  box-shadow: 0 8px 24px rgb(var(--tint) / 0.12);
 }
 .liquid-glass-tile.kpi-card:hover {
   box-shadow:
@@ -780,5 +857,398 @@
   .apple-drawer-backdrop,
   .apple-drawer-popup {
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+ * Mobile shell (< md) — vibrant liquid glass
+ * The shared Fjord aurora (.workspace-mesh) lights the scroll container;
+ * bright white glass panes float over it in layers.
+ * Elevation is diffuse and hue-tinted, never black. Accents use the
+ * olive → deep-teal gradient. Same @layer as the base glass classes,
+ * declared later → wins.
+ * ═══════════════════════════════════════════════════════════════════ */
+@layer components {
+  @media (max-width: 767px) {
+    /* Primary panes: KPI tiles, property card bodies, empty states */
+    .liquid-glass-tile {
+      background: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.94) 0%,
+        rgba(255, 255, 255, 0.82) 50%,
+        rgba(236, 244, 246, 0.78) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgb(var(--tint) / 0.06),
+        0 24px 48px -18px rgb(var(--tint) / 0.28),
+        0 6px 14px -6px rgb(var(--fjord-teal) / 0.12);
+    }
+
+    /* Specular sheen — soft key light from the top-left */
+    .liquid-glass-tile::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 85% 55% at 14% 0%, rgba(255, 255, 255, 0.9), transparent 68%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, transparent 36%);
+    }
+
+    .liquid-glass-tile.kpi-card,
+    .liquid-glass-tile.kpi-card:hover {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 20px 36px -16px rgb(var(--tint) / 0.3),
+        0 4px 10px -4px rgb(var(--fjord-teal) / 0.12);
+    }
+
+    /* Vivid pane — one tinted layer per screen to anchor the composition */
+    .liquid-glass-tile.glass-vivid,
+    .liquid-glass-tile.glass-vivid:hover {
+      color: #ffffff;
+      background:
+        radial-gradient(circle at 100% 0%, rgb(var(--fjord-ice) / 0.55), transparent 55%),
+        linear-gradient(150deg, rgb(var(--brand-400) / 0.92) 0%, rgb(var(--brand-500) / 0.9) 45%, rgb(var(--fjord-teal) / 0.9) 100%);
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        inset 0 -1px 0 rgba(20, 20, 90, 0.18),
+        0 22px 40px -14px rgb(var(--fjord-teal) / 0.55),
+        0 6px 14px -6px rgb(var(--brand-600) / 0.35);
+    }
+    .liquid-glass-tile.glass-vivid::before {
+      background:
+        radial-gradient(ellipse 80% 50% at 14% 0%, rgba(255, 255, 255, 0.45), transparent 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 40%);
+    }
+
+    /* Chrome controls: search, icon buttons, map pill */
+    .liquid-glass {
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(246, 247, 255, 0.62) 100%
+      );
+      backdrop-filter: blur(26px) saturate(1.9);
+      -webkit-backdrop-filter: blur(26px) saturate(1.9);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgb(var(--tint) / 0.06),
+        0 14px 30px -12px rgb(var(--tint) / 0.3),
+        0 2px 6px -2px rgb(var(--tint) / 0.1);
+    }
+
+    /* Glossy gradient accent — filter button, active chips */
+    .liquid-glass-brand {
+      color: #ffffff;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 50%),
+        linear-gradient(135deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-500)) 45%, rgb(var(--fjord-teal)) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        inset 0 -1px 0 rgba(20, 20, 90, 0.2),
+        0 12px 26px -10px rgb(var(--fjord-teal) / 0.6),
+        0 3px 8px -3px rgb(var(--brand-600) / 0.35);
+    }
+
+    .liquid-glass-flat {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgb(var(--tint) / 0.06);
+    }
+    .liquid-glass-brand.liquid-glass-flat {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        inset 0 -1px 0 rgba(20, 20, 90, 0.2),
+        0 8px 18px -10px rgb(var(--fjord-teal) / 0.6);
+    }
+
+    /* Tab bar — bright pane with a colored halo underneath */
+    .floating-tab-glass {
+      border-color: rgba(255, 255, 255, 0.96);
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.84) 0%,
+        rgba(246, 247, 255, 0.62) 60%,
+        rgba(238, 240, 255, 0.66) 100%
+      );
+      backdrop-filter: blur(40px) saturate(2);
+      -webkit-backdrop-filter: blur(40px) saturate(2);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgb(var(--tint) / 0.06),
+        0 22px 44px -16px rgb(var(--tint) / 0.42),
+        0 6px 16px -6px rgb(var(--fjord-teal) / 0.18);
+    }
+
+    /* Active-tab lens: a smaller glass capsule floating inside the bar */
+    .floating-tab-lens {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 243, 255, 0.85) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgb(var(--tint) / 0.08),
+        0 6px 14px -6px rgb(var(--tint) / 0.35);
+    }
+
+    /* Create FAB — glossy olive → teal orb */
+    .floating-tab-fab {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.6), transparent 42%),
+        linear-gradient(140deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-500)) 45%, rgb(var(--fjord-teal)) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 -2px 5px rgba(20, 20, 90, 0.22),
+        0 16px 32px -10px rgb(var(--fjord-teal) / 0.65),
+        0 4px 10px -2px rgb(var(--brand-700) / 0.25);
+    }
+
+    /* Avatar / small gradient orbs */
+    .glass-orb {
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.55), transparent 45%),
+        linear-gradient(140deg, rgb(var(--fjord-ice)) 0%, rgb(var(--brand-500)) 50%, rgb(var(--fjord-teal)) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 12px 24px -10px rgb(var(--fjord-teal) / 0.6);
+    }
+
+    .property-detail-cta-bar {
+      --surface: #e3ecef;
+    }
+
+    .btn-primary {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 55%),
+        linear-gradient(135deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-500)) 45%, rgb(var(--fjord-teal)) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.5),
+        0 12px 26px -10px rgb(var(--fjord-teal) / 0.55);
+    }
+
+    .mobile-map-pin__dot {
+      background: linear-gradient(140deg, rgb(var(--brand-400)) 0%, rgb(var(--fjord-teal)) 100%);
+    }
+  }
+
+  @media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
+    .liquid-glass,
+    .liquid-glass-tile,
+    .floating-tab-glass {
+      background: #ffffff;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .liquid-glass-tile.glass-vivid {
+      background: rgb(var(--brand-600));
+    }
+  }
+}
+
+/* Web shell (md+): flat canvas instead of the Fjord aurora. */
+@layer components {
+  @media (min-width: 768px) {
+    .workspace-mesh {
+      background: #fbfbfc;
+    }
+  }
+}
+
+/*
+ * Web shell (md+): one focus ring for every control. Solid brand-600 passes
+ * 3:1 on white and on --bg. Rows inside panels use .focus-inset so the ring
+ * stays inside the panel's clipped edge.
+ */
+@layer base {
+  @media (min-width: 768px) {
+    :where(a, button, summary, [role='button'], [role='option'], [role='menuitem'], [tabindex]):focus-visible {
+      outline: 2px solid rgb(var(--brand-600));
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+  }
+}
+@layer utilities {
+  @media (min-width: 768px) {
+    .focus-inset:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+/* Home search command list: drops in from the bar. */
+@keyframes home-search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ─── Web home entrance (DesktopHome) ────────────────────────────────
+   Reading order: date → greeting comes into focus → summary → Cartera
+   figures roll up → Vencimientos counts roll up → rows arrive in triage
+   order → the most overdue badge pings once → contract terms fill to today.
+   Everything is visible by default; these only animate from a hidden start.
+   .home-quick (later visits in the same session) collapses it all to a fade. */
+.home-enter {
+  --home-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.home-enter .enter-rise {
+  animation: homeRise 460ms var(--home-ease) both;
+  animation-delay: var(--d, 0ms);
+}
+.home-enter .enter-focus {
+  animation: homeFocus 620ms var(--home-ease) both;
+  animation-delay: var(--d, 0ms);
+}
+.home-enter .roll {
+  display: inline-block;
+}
+.home-enter .roll-track {
+  display: inline-flex;
+  overflow: hidden;
+  /* Room for descenders and the roll travel without clipping glyphs. */
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.home-enter .roll-char {
+  display: inline-block;
+  animation: homeRoll 560ms var(--home-ease) both;
+  animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 32ms);
+}
+.home-enter .enter-row {
+  animation: homeRow 380ms var(--home-ease) both;
+  animation-delay: calc(var(--d, 0ms) + min(var(--i, 0), 5) * 55ms);
+}
+.home-enter .enter-bar {
+  transform-origin: left center;
+  animation: homeBar 900ms var(--home-ease) both;
+  animation-delay: calc(var(--d, 0ms) + min(var(--i, 0), 5) * 60ms);
+}
+/* One ring off the most overdue badge: where to look first. Never loops. */
+.home-enter .enter-ping {
+  position: relative;
+}
+.home-enter .enter-ping::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 rgb(var(--crit) / 0.35);
+  animation: homePing 1100ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: var(--d, 0ms);
+  pointer-events: none;
+}
+
+@keyframes homeRise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes homeFocus {
+  from { opacity: 0; filter: blur(6px); transform: translateY(4px); }
+}
+@keyframes homeRoll {
+  from { opacity: 0; transform: translateY(0.9em); }
+}
+@keyframes homeRow {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes homeBar {
+  from { transform: scaleX(0); }
+}
+@keyframes homePing {
+  0% { box-shadow: 0 0 0 0 rgb(var(--crit) / 0.4); }
+  100% { box-shadow: 0 0 0 10px rgb(var(--crit) / 0); }
+}
+@keyframes homeFade {
+  from { opacity: 0; }
+}
+
+/* Coming back to Inicio within the session: no choreography, just a settle. */
+.home-enter.home-quick .enter-rise,
+.home-enter.home-quick .enter-focus,
+.home-enter.home-quick .enter-row {
+  animation: homeFade 180ms ease-out both;
+}
+.home-enter.home-quick .roll-char,
+.home-enter.home-quick .enter-bar,
+.home-enter.home-quick .enter-ping::after {
+  animation: none;
+}
+
+/* Filter changes in Vencimientos: rows swap with a short fade, not the entrance. */
+.home-enter .queue-swap > .enter-row,
+.home-enter.home-quick .queue-swap > .enter-row {
+  animation: homeRow 220ms var(--home-ease, ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 5) * 30ms);
+}
+
+/* Sliding selection in the Vencimientos band strip. */
+.band-indicator {
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease-out;
+}
+
+/* Rows on the web home: the icon and chevron answer the pointer. */
+.home-row .home-row-icon {
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.home-row:hover .home-row-icon {
+  background-color: rgb(var(--brand-50));
+  color: rgb(var(--brand-600));
+}
+.home-row .home-row-chevron {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms ease-out;
+}
+.home-row:hover .home-row-chevron {
+  transform: translateX(3px);
+  color: rgb(var(--ink));
+}
+.press {
+  transition-property: transform, background-color, color, box-shadow;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+.press:active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep a gentle fade so the page still reads as arriving; drop all travel. */
+  .home-enter .enter-rise,
+  .home-enter .enter-focus,
+  .home-enter .enter-row,
+  .home-enter .queue-swap > .enter-row {
+    animation: homeFade 200ms ease-out both;
+  }
+  .home-enter .roll-char,
+  .home-enter .enter-bar,
+  .home-enter .enter-ping::after {
+    animation: none;
+  }
+  .band-indicator,
+  .home-row .home-row-chevron {
+    transition: opacity 120ms ease-out;
+  }
+  .home-row:hover .home-row-chevron {
+    transform: none;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
   }
 }

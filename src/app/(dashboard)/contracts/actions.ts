@@ -15,14 +15,15 @@ function revalidateContractPaths(houseId?: string | null) {
   revalidatePath('/houses')
 }
 
-export async function createContract(formData: FormData) {
+/** Returns the new contract's id (e.g. to offer its PDF right after saving). */
+export async function createContract(formData: FormData): Promise<string> {
   const userId = await requireUserId()
   const startDate = new Date(formData.get('startDate') as string)
   const deadline = parseInt(formData.get('deadline') as string)
   const expirationDate = addMonths(startDate, deadline)
   const houseId = formData.get('houseId') as string
 
-  await prisma.contract.create({
+  const contract = await prisma.contract.create({
     data: {
       userId,
       houseId,
@@ -46,6 +47,7 @@ export async function createContract(formData: FormData) {
   })
 
   revalidateContractPaths(houseId)
+  return contract.id
 }
 
 export async function updateContract(id: string, formData: FormData) {

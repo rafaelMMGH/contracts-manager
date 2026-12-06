@@ -56,7 +56,10 @@ export function filterMobileHouses(
     case 'activos':
       return next.filter((h) => h.houseStatus === 'RENTED')
     case 'por_vencer':
-      return next.filter((h) => h.isPorVencer)
+      // Sin renovar first: past their end, then the ones ending soonest.
+      return next
+        .filter((h) => h.isPorVencer || h.badgeStatus === 'vencido')
+        .sort((a, b) => (a.expiresInDays ?? -1) - (b.expiresInDays ?? -1))
     case 'disponibles':
       return next.filter((h) => h.houseStatus === 'AVAILABLE')
     default:

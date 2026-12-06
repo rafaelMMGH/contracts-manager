@@ -1,8 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { addDays } from '@/lib/dates'
 import {
-  placeholderFor,
-  placeholdersFor,
   houseTitle,
   houseAddress,
 } from '@/components/mobile/housePlaceholders'
@@ -11,8 +9,6 @@ import type { ContractFormDefaults } from '@/app/(dashboard)/contracts/ContractF
 import {
   attachedContractOrderBy,
   attachedContractWhere,
-  expireStaleContracts,
-  syncHouseStatusFromContracts,
   toLocalDateStr,
 } from '@/lib/houseContract'
 import type { HouseImageItem } from '@/lib/houseImages'
@@ -148,13 +144,26 @@ function toContractDefaults(
   }
 }
 
+/** Rentado ↔ Disponible from contracts (Mantenimiento sticky), without writing. */
+function withDerivedStatus(h: HouseWithContract): HouseWithContract {
+  const has = h.contracts.length > 0
+  if (has && h.status !== 'RENTED') return { ...h, status: 'RENTED' }
+  if (!has && h.status === 'RENTED') return { ...h, status: 'AVAILABLE' }
+  return h
+}
+
 export function toMobileHouseDto(
   house: HouseWithContract,
   now = new Date()
 ): MobileHouseDto {
   const in60Days = addDays(now, 60)
   const contract = house.contracts[0] ?? null
-  const isVencido = Boolean(contract && contract.status === 'EXPIRED')
+  // Computed from dates: reads never write. An ACTIVE contract past its end is sin renovar.
+  const isVencido = Boolean(
+    contract &&
+      (contract.status === 'EXPIRED' ||
+        (contract.status === 'ACTIVE' && contract.expirationDate < now))
+  )
   const isPorVencer = Boolean(
     contract &&
       contract.status === 'ACTIVE' &&
@@ -168,8 +177,8 @@ export function toMobileHouseDto(
   const realImages = [...house.images]
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((img) => img.url)
-  const images =
-    realImages.length > 0 ? realImages : placeholdersFor(house.id, 4)
+  // No stock photos: a house without photos shows the NoPhoto stand-in.
+  const images = realImages
 
   return {
     id: house.id,
@@ -181,7 +190,7 @@ export function toMobileHouseDto(
     houseStatus: house.status,
     badgeStatus: toBadgeStatus(house.status, { isPorVencer, isVencido }),
     rentMxn,
-    image: images[0] ?? placeholderFor(house.id),
+    image: images[0] ?? '',
     images,
     latitude: house.latitude,
     longitude: house.longitude,
@@ -191,7 +200,9 @@ export function toMobileHouseDto(
     hasContract: Boolean(contract),
     isPorVencer,
     contractStatus: contract
-      ? (contract.status as 'ACTIVE' | 'EXPIRED')
+      ? isVencido
+        ? 'EXPIRED'
+        : (contract.status as 'ACTIVE' | 'EXPIRED')
       : null,
     contractTenantName: contract?.tenant.fullName ?? null,
   }
@@ -225,35 +236,14 @@ const houseInclude = {
 
 export async function getMobileHouses(userId: string): Promise<MobileHouseDto[]> {
   const now = new Date()
-  await expireStaleContracts({ userId, now })
-
   const houses = await prisma.house.findMany({
     where: { userId },
     include: houseInclude,
     orderBy: { createdAt: 'desc' },
   })
 
-  // Sync Rentado ↔ Disponible for list consistency (Mantenimiento sticky)
-  await Promise.all(
-    houses.map(async (h) => {
-      const has = h.contracts.length > 0
-      if (has && h.status !== 'RENTED') {
-        await prisma.house.update({
-          where: { id: h.id },
-          data: { status: 'RENTED' },
-        })
-        h.status = 'RENTED'
-      } else if (!has && h.status === 'RENTED') {
-        await prisma.house.update({
-          where: { id: h.id },
-          data: { status: 'AVAILABLE' },
-        })
-        h.status = 'AVAILABLE'
-      }
-    })
-  )
-
-  return houses.map((h) => toMobileHouseDto(h, now))
+  // Contract mutations keep house status in sync; here we only derive it for display.
+  return houses.map((h) => toMobileHouseDto(withDerivedStatus(h), now))
 }
 
 export async function getMobileHouseById(
@@ -269,14 +259,12 @@ export async function getMobileHouseDetail(
   houseId: string
 ): Promise<MobileHouseDetailData | null> {
   const now = new Date()
-  await expireStaleContracts({ userId, houseId, now })
-  await syncHouseStatusFromContracts(houseId, userId)
-
-  const house = await prisma.house.findFirst({
+  const found = await prisma.house.findFirst({
     where: { id: houseId, userId },
     include: houseInclude,
   })
-  if (!house) return null
+  if (!found) return null
+  const house = withDerivedStatus(found)
 
   const contract = house.contracts[0] ?? null
 

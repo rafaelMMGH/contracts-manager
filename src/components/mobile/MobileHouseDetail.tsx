@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ViewTransition,
@@ -16,6 +16,7 @@ import {
   Pencil,
   Trash2,
   FilePenLine,
+  RefreshCw,
   Ban,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -73,13 +74,24 @@ type MobileHouseDetailProps = {
   formDefaults: MobileHouseFormDefaults
   contractDefaults: ContractFormDefaults | null
   contractTenantName: string | null
+  /** Opens a contract sheet on arrival (from `?contrato=editar|nuevo|renovar` links, e.g. the home queue). */
+  initialContractSheet?: ContractSheet
+  /**
+   * Prefill for "Renovar": the current contract's terms, starting the day it ends.
+   * Renewing creates a new contract; the old one stays as history.
+   */
+  renewDefaults?: ContractFormDefaults | null
 }
 
+type ContractSheet = 'create' | 'edit' | 'renew' | null
+
 const ctaButtonClassName = cn(
-  'relative z-[1] inline-flex shrink-0 items-center justify-center rounded-full bg-brand-500 px-6 py-3.5',
+  'relative z-[1] inline-flex shrink-0 items-center justify-center rounded-full liquid-glass-brand px-6 py-3.5',
   'text-[15px] font-semibold text-white',
-  'shadow-[0_8px_20px_rgba(63,92,72,0.32)]',
-  'transition-all duration-150 hover:bg-brand-600 active:scale-[0.98]'
+  'shadow-[0_8px_20px_rgb(var(--tint)/0.32)]',
+  'transition-all duration-150 hover:brightness-105 active:scale-[0.98]',
+  // Web shell: flat brand-600 button, no glass or glow (DESIGN.md › Web shell).
+  'md:rounded-lg md:px-4 md:py-2 md:text-[13.5px] md:font-medium md:shadow-none md:[background:rgb(var(--brand-600))] md:hover:[background:rgb(var(--brand-700))] md:hover:brightness-100'
 )
 
 export default function MobileHouseDetail({
@@ -89,15 +101,24 @@ export default function MobileHouseDetail({
   formDefaults,
   contractDefaults,
   contractTenantName,
+  initialContractSheet = null,
+  renewDefaults = null,
 }: MobileHouseDetailProps) {
   const router = useRouter()
   const [expanded, setExpanded] = useState(false)
   const [confirmDeleteHouse, setConfirmDeleteHouse] = useState(false)
   const [confirmCancelContract, setConfirmCancelContract] = useState(false)
   const [editHouseOpen, setEditHouseOpen] = useState(false)
-  const [contractSheet, setContractSheet] = useState<'create' | 'edit' | null>(
-    null
+  const [contractSheet, setContractSheet] = useState<ContractSheet>(
+    initialContractSheet
   )
+
+  // Drop ?contrato= once the sheet is open so a reload doesn't reopen it.
+  // Through the router: router.refresh() would otherwise restore the old URL.
+  useEffect(() => {
+    if (!initialContractSheet) return
+    router.replace(`/houses/${house.id}`, { scroll: false })
+  }, [initialContractSheet, router, house.id])
   const [isPending, startDeleteTransition] = useTransition()
   const [isSaving, startSaveTransition] = useTransition()
   const [canSubmitHouse, setCanSubmitHouse] = useState(true)
@@ -193,7 +214,8 @@ export default function MobileHouseDetail({
           notify.updated('Contrato')
         } else {
           await createContract(fd)
-          notify.created('Contrato')
+          if (contractSheet === 'renew') notify.success('Contrato renovado')
+          else notify.created('Contrato')
         }
         setContractSheet(null)
         router.refresh()
@@ -208,7 +230,17 @@ export default function MobileHouseDetail({
 
     let action: ReactNode = null
 
-    if (house.houseStatus === 'RENTED' && house.contractId) {
+    if (house.contractStatus === 'EXPIRED' && renewDefaults) {
+      action = (
+        <button
+          type="button"
+          onClick={() => setContractSheet('renew')}
+          className={ctaButtonClassName}
+        >
+          Renovar contrato
+        </button>
+      )
+    } else if (house.houseStatus === 'RENTED' && house.contractId) {
       action = (
         <a
           href={`/contracts/${house.contractId}/pdf`}
@@ -312,6 +344,12 @@ export default function MobileHouseDetail({
               {canManageContract ? (
                 <>
                   <DropdownMenuSeparator />
+                  {renewDefaults ? (
+                    <DropdownMenuItem onClick={() => setContractSheet('renew')}>
+                      <RefreshCw strokeWidth={1.75} />
+                      Renovar contrato
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem onClick={() => setContractSheet('edit')}>
                     <FilePenLine strokeWidth={1.75} />
                     Editar contrato
@@ -348,8 +386,7 @@ export default function MobileHouseDetail({
       >
         <div
           className={cn(
-            'property-detail-sheet liquid-glass-tile relative z-10 -mx-4 -mt-10 flex min-h-0 flex-col',
-            !showCtaBar && 'flex-1',
+            'property-detail-sheet liquid-glass-tile relative z-10 -mx-4 -mt-10 -mb-28 flex min-h-0 flex-1 flex-col',
             'rounded-t-[32px] px-5 pt-6',
             showCtaBar
               ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]'
@@ -367,10 +404,10 @@ export default function MobileHouseDetail({
             {stats.map(({ label, value, icon: Icon }) => (
               <div
                 key={label}
-                className="min-w-0 rounded-[24px] bg-black/[0.05] px-3 py-6 backdrop-blur-sm"
+                className="liquid-glass min-w-0 rounded-[24px] px-3 py-6"
               >
                 <Icon
-                  className="size-5 text-text-primary"
+                  className="size-5 text-brand-500"
                   strokeWidth={1.75}
                   aria-hidden
                 />
@@ -454,7 +491,11 @@ export default function MobileHouseDetail({
         open={contractSheet !== null}
         onClose={() => setContractSheet(null)}
         title={
-          contractSheet === 'edit' ? 'Editar contrato' : 'Nuevo contrato'
+          contractSheet === 'edit'
+            ? 'Editar contrato'
+            : contractSheet === 'renew'
+              ? 'Renovar contrato'
+              : 'Nuevo contrato'
         }
         width={500}
         footer={
@@ -468,12 +509,18 @@ export default function MobileHouseDetail({
               ? 'Guardando…'
               : contractSheet === 'edit'
                 ? 'Actualizar'
-                : 'Crear contrato'}
+                : contractSheet === 'renew'
+                  ? 'Crear renovación'
+                  : 'Crear contrato'}
           </button>
         }
       >
         <form
-          key={contractSheet === 'edit' ? house.contractId ?? 'edit' : 'new'}
+          key={
+            contractSheet === 'edit' || contractSheet === 'renew'
+              ? `${contractSheet}-${house.contractId ?? ''}`
+              : 'new'
+          }
           id="mobile-house-contract-form"
           onSubmit={handleContractSubmit}
           className="space-y-4"
@@ -485,7 +532,9 @@ export default function MobileHouseDetail({
             defaults={
               contractSheet === 'edit' && contractDefaults
                 ? contractDefaults
-                : undefined
+                : contractSheet === 'renew' && renewDefaults
+                  ? renewDefaults
+                  : undefined
             }
           />
         </form>

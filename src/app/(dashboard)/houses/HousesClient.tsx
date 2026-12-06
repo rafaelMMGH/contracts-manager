@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState, useTransition } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Pencil, Trash2, Plus, Home } from 'lucide-react'
 import { Owner } from '@prisma/client'
 import PageHeader from '@/components/PageHeader'
@@ -45,7 +45,7 @@ interface House {
 const statusConfig: Record<string, { label: string; bg: string; text: string; border: string }> = {
   AVAILABLE:   { label: 'Disponible',    bg: '#ecfdf5', text: '#047857', border: '#a7f3d0' },
   RENTED:      { label: 'Rentado',       bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' },
-  MAINTENANCE: { label: 'Mantenimiento', bg: '#fffbeb', text: '#b45309', border: '#fde68a' },
+  MAINTENANCE: { label: 'Mantenimiento', bg: '#fffbeb', text: 'rgb(var(--warn))', border: '#fde68a' },
 }
 
 const typeLabel: Record<string, string> = {
@@ -67,6 +67,17 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
   function closeSheet() { setSheetOpen(false); setEditing(null) }
 
   useRegisterMobileCreate('Nuevo inmueble', BuildingComplexPlus, openCreate)
+
+  // "Nuevo inmueble" links elsewhere in the app land here with ?nuevo=1.
+  const searchParams = useSearchParams()
+  useEffect(() => {
+    if (searchParams.get('nuevo') !== '1') return
+    // Syncing from the URL: the link can be clicked while already on /houses.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openCreate()
+    router.replace('/houses', { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -119,7 +130,7 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
       {houses.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#e4e6ef] p-16 text-center" style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}>
           <div className="w-12 h-12 rounded-2xl bg-[#eef2ff] flex items-center justify-center mx-auto mb-4">
-            <Home className="w-5 h-5 text-[#3f5c48]" strokeWidth={1.8} />
+            <Home className="w-5 h-5 text-brand-500" strokeWidth={1.8} />
           </div>
           <p className="text-[14px] font-medium text-[#1e293b] mb-1">Sin inmuebles</p>
           <p className="text-[12px] text-[#94a3b8] mb-5">Agrega tu primer inmueble para comenzar</p>

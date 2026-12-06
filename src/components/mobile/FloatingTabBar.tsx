@@ -264,7 +264,8 @@ export default function FloatingTabBar({ className }: FloatingTabBarProps) {
                 'transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]',
                 'active:scale-[0.97] motion-reduce:transition-none',
                 'select-none [-webkit-user-select:none] [-webkit-touch-callout:none]',
-                isActive ? 'text-brand-600' : 'text-black/50'
+                'transition-[color,background-color,box-shadow]',
+                isActive ? 'floating-tab-lens text-brand-600' : 'text-text-primary/55'
               )}
               aria-label={tab.label}
               aria-current={isActive ? 'page' : undefined}
@@ -279,7 +280,7 @@ export default function FloatingTabBar({ className }: FloatingTabBarProps) {
               />
               <span
                 className={cn(
-                  'max-w-full truncate text-center text-[10.5px] leading-none tracking-tight',
+                  'max-w-full truncate text-center text-[12px] leading-none tracking-tight',
                   isActive ? 'font-semibold' : 'font-medium'
                 )}
               >

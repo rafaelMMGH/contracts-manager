@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
-import { leaseToday, resolveLeases } from '@/lib/leaseRules'
+import { houseStatusFrom, leaseToday, resolveLeases } from '@/lib/leaseRules'
 
 export function houseLabel(h: { name: string | null; street: string; number: string }) {
   return h.name?.trim() || `${h.street} #${h.number}`
@@ -34,6 +34,8 @@ export const getPortfolio = cache(async (userId: string) => {
           startDateDay: true,
           deadline: true,
           expirationDate: true,
+          terminatedOn: true,
+          reopenedAt: true,
           witnessName: true,
           witness2Name: true,
           tenant: { select: { fullName: true } },
@@ -44,10 +46,9 @@ export const getPortfolio = cache(async (userId: string) => {
   })
   return {
     today,
-    houses: houses.map((h) => ({
-      ...h,
-      label: houseLabel(h),
-      leases: resolveLeases(h.contracts, h.status === 'RENTED', today),
-    })),
+    houses: houses.map((h) => {
+      const leases = resolveLeases(h.contracts, h.status === 'RENTED', today)
+      return { ...h, status: houseStatusFrom(h.status, leases), label: houseLabel(h), leases }
+    }),
   }
 })

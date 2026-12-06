@@ -20,7 +20,18 @@ vi.mock('@vercel/blob', () => ({
   del: async (paths: string[]) => void state.deletedBlobs.push(...paths),
 }))
 
-import { cancelContract, createContract, updateContract } from '@/app/(dashboard)/contracts/actions'
+import {
+  cancelContract,
+  createContract,
+  createDraft,
+  deleteDraft,
+  reopenContract,
+  saveLeaseTerms,
+  signContract,
+  terminateContract,
+  undoTermination,
+  updateContract,
+} from '@/app/(dashboard)/contracts/actions'
 import { moveOutTenant, undoMoveOutTenant } from '@/app/(dashboard)/dashboard/attentionActions'
 import { createHouse, deleteHouse, updateHouse } from '@/app/(dashboard)/houses/actions'
 import { deleteOwner } from '@/app/(dashboard)/owners/actions'
@@ -103,10 +114,9 @@ describe.skipIf(!url)('account safety (database)', () => {
     expect(await prisma.house.count({ where: { userId: me.userId } })).toBe(2)
   })
 
-  it('keeps the photos when a property with cancelled leases is not deleted', async () => {
+  it('keeps the photos when a property with ended leases is not deleted', async () => {
     const id = await sign(me.houseId, me.tenantId)
-    await prisma.contract.update({ where: { id }, data: { status: 'CANCELLED' } })
-    await prisma.house.update({ where: { id: me.houseId }, data: { status: 'AVAILABLE' } })
+    await cancelContract(id)
 
     expect(await deleteHouse(me.houseId)).toEqual({ ok: false, code: 'HAS_CONTRACTS' })
     expect(state.deletedBlobs).toEqual([])
@@ -179,7 +189,7 @@ describe.skipIf(!url)('lease lifecycle (database)', () => {
 
     // Cancelling the renewal leaves the current lease alone.
     await cancelContract(next)
-    expect(await states()).toEqual({ [current]: 'vigente' })
+    expect(await states()).toEqual({ [current]: 'vigente', [next]: 'terminado' })
     expect(await houseStatus()).toBe('RENTED')
   })
 
@@ -229,5 +239,109 @@ describe.skipIf(!url)('lease lifecycle (database)', () => {
   it('returns a message for invalid values', async () => {
     expect(await createContract(lease(me.houseId, me.tenantId, 'x'))).toMatchObject({ ok: false })
     expect(await createContract(lease(me.houseId, me.tenantId, day(0), '0'))).toMatchObject({ ok: false })
+  })
+})
+
+describe.skipIf(!url)('drafts, signing and stored PDFs (database)', () => {
+  const day = (offset: number) => plusDays(leaseToday(), offset).toISOString().slice(0, 10)
+  let me: Awaited<ReturnType<typeof account>>
+
+  beforeEach(async () => {
+    me = await account()
+    state.userId = me.userId
+  })
+
+  async function draft(start = day(-10)) {
+    const result = await createDraft(lease(me.houseId, me.tenantId, start))
+    if (!result.ok) throw new Error(result.error)
+    return result.id
+  }
+  const get = (id: string) => prisma.contract.findUniqueOrThrow({ where: { id } })
+  const houseStatus = async () =>
+    (await prisma.house.findUniqueOrThrow({ where: { id: me.houseId } })).status
+  const docs = (contractId: string) =>
+    prisma.contractDocument.findMany({ where: { contractId }, orderBy: { createdAt: 'asc' } })
+
+  it('counts a draft for nothing until it is signed', async () => {
+    const id = await draft()
+    expect(await houseStatus()).toBe('AVAILABLE')
+    expect((await getDesktopKpis(me.userId))[0].value).toBe('$0')
+    expect(await docs(id)).toHaveLength(0)
+
+    expect(await signContract(id, day(1))).toMatchObject({ ok: false })
+    expect(await signContract(id, day(-12))).toEqual({ ok: true, id })
+    expect((await get(id)).signingDate).toEqual(new Date(day(-12)))
+    expect(await houseStatus()).toBe('RENTED')
+    const [doc] = await docs(id)
+    expect(Buffer.from(doc.pdf).subarray(0, 5).toString()).toBe('%PDF-')
+    expect(await signContract(id, day(0))).toMatchObject({ ok: false })
+  })
+
+  it('allows several drafts but signs only one for the same days', async () => {
+    const [a, b] = [await draft(), await draft()]
+    const results = await Promise.all([signContract(a, day(0)), signContract(b, day(0))])
+    expect(results.filter((r) => r.ok)).toHaveLength(1)
+    const loser = results[0].ok ? b : a
+    expect((await get(loser)).status).toBe('DRAFT')
+    expect(await docs(loser)).toHaveLength(0)
+    expect(await deleteDraft(loser)).toMatchObject({ ok: true })
+  })
+
+  it('locks signed leases; reopening keeps the earlier PDF and the reason', async () => {
+    const id = await draft()
+    await signContract(id, day(0))
+    const changed = lease(me.houseId, me.tenantId, day(-10))
+    changed.set('rentPrice', '6000.50')
+    expect(await saveLeaseTerms(id, changed)).toMatchObject({ ok: false })
+    expect(await deleteDraft(id)).toMatchObject({ ok: false })
+
+    expect(await reopenContract(id, ' ')).toMatchObject({ ok: false })
+    expect(await reopenContract(id, 'Renta mal escrita')).toMatchObject({ ok: true })
+    expect(await houseStatus()).toBe('RENTED')
+    expect(await deleteDraft(id)).toMatchObject({ ok: false })
+    expect(await saveLeaseTerms(id, changed)).toMatchObject({ ok: true })
+    expect(await signContract(id, day(0))).toMatchObject({ ok: true })
+
+    const [before, after] = await docs(id)
+    expect(before).toMatchObject({ reopenReason: 'Renta mal escrita', reconstructed: false })
+    expect(after.reopenedAt).toBeNull()
+    expect(Buffer.compare(Buffer.from(before.pdf), Buffer.from(after.pdf))).not.toBe(0)
+    expect((await get(id)).reopenedAt).toBeNull()
+  })
+
+  it('keeps a rebuilt PDF when correcting a lease from before PDFs were stored', async () => {
+    const id = await sign(me.houseId, me.tenantId, day(-10))
+    await prisma.contractDocument.deleteMany({ where: { contractId: id } })
+    expect(await updateContract(id, lease(me.houseId, me.tenantId, day(-10)))).toMatchObject({ ok: true })
+    expect((await docs(id)).map((x) => x.reconstructed)).toEqual([true, false])
+  })
+
+  it('plans a move-out, rejects invalid ones and guards the undo', async () => {
+    const id = await sign(me.houseId, me.tenantId, day(-30))
+    expect(await terminateContract(id, day(-31), 'x')).toMatchObject({ ok: false })
+    expect(await terminateContract(id, day(5), '')).toMatchObject({ ok: false })
+    expect(await terminateContract(id, day(5), 'Se muda')).toMatchObject({ ok: true })
+    expect(await houseStatus()).toBe('RENTED')
+
+    // The next tenant can sign from the move-out day, and then the undo is refused.
+    expect(await createContract(lease(me.houseId, me.tenantId, day(4)))).toMatchObject({ ok: false })
+    const next = await sign(me.houseId, me.tenantId, day(5))
+    expect(await undoTermination(id)).toMatchObject({ ok: false })
+    expect((await get(id)).terminatedOn).toEqual(new Date(day(5)))
+    await terminateContract(next, day(0), 'No se concretó')
+    expect(await undoTermination(id)).toMatchObject({ ok: true })
+  })
+
+  it("does not touch another account's leases", async () => {
+    const id = await draft()
+    state.userId = (await account()).userId
+    for (const result of [
+      await signContract(id, day(0)),
+      await deleteDraft(id),
+      await reopenContract(id, 'x'),
+      await terminateContract(id, day(0), 'x'),
+    ])
+      expect(result).toEqual({ ok: false, error: 'Contrato no encontrado' })
+    expect((await get(id)).status).toBe('DRAFT')
   })
 })

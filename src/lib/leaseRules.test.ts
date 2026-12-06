@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysUntil, leaseEnd, leasesOverlap, leaseToday, renewalStart, resolveLeases, type LeaseLike } from './leaseRules'
+import { daysUntil, houseStatusFrom, leaseEnd, leasesOverlap, leaseToday, renewalStart, resolveLeases, type LeaseLike } from './leaseRules'
 
 const d = (s: string) => new Date(s)
 const iso = (x: Date) => x.toISOString().slice(0, 10)
@@ -8,8 +8,8 @@ const term = (start: string, months: number, end?: string) => ({
   deadline: months,
   expirationDate: end ? d(end) : leaseEnd(d(start), months),
 })
-const lease = (id: string, start: string, end: string, status: LeaseLike['status'] = 'ACTIVE') => ({
-  id, status, startDate: d(start), expirationDate: d(end),
+const lease = (id: string, start: string, end: string, left: string | null = null, status: LeaseLike['status'] = 'ACTIVE') => ({
+  id, status, startDate: d(start), expirationDate: d(end), terminatedOn: left ? d(left) : null,
 })
 
 describe('leaseEnd', () => {
@@ -85,25 +85,55 @@ describe('resolveLeases', () => {
 
   it('shows only the latest ended lease as sin renovar', () => {
     const r = resolveLeases(
-      [lease('1', '2025-01-01', '2025-12-31', 'EXPIRED'), lease('2', '2026-01-01', '2026-12-31')], true, today)
+      [lease('1', '2025-01-01', '2025-12-31', null, 'EXPIRED'), lease('2', '2026-01-01', '2026-12-31')], true, today)
     expect(r.stateOf('2')).toBe('sinRenovar')
     expect(r.stateOf('1')).toBe('terminado')
   })
 
   it('frees the property when the tenant leaves after a renewal', () => {
     const r = resolveLeases(
-      [lease('1', '2025-01-01', '2025-12-31', 'EXPIRED'), lease('2', '2026-01-01', '2026-12-31', 'CANCELLED')], true, today)
+      [lease('1', '2025-01-01', '2025-12-31', null, 'EXPIRED'), lease('2', '2026-01-01', '2026-12-31', '2027-02-10')], true, today)
     expect(r.current).toBeNull()
+    expect(houseStatusFrom('RENTED', r)).toBe('AVAILABLE')
     expect(r.stateOf('1')).toBe('terminado')
   })
 
-  it('ignores a mistaken lease cancelled inside the term of the right one', () => {
+  it('ignores a mistaken lease ended inside the term of the right one', () => {
     const r = resolveLeases(
-      [lease('right', '2026-01-01', '2026-12-31'), lease('typo', '2026-02-01', '2027-01-31', 'CANCELLED')], true, today)
+      [lease('right', '2026-01-01', '2026-12-31'), lease('typo', '2026-02-01', '2027-01-31', '2026-02-03')], true, today)
     expect(r.state).toBe('sinRenovar')
   })
 
   it('treats ended leases as history once the property is not rented', () => {
     expect(resolveLeases([lease('1', '2026-01-01', '2026-12-31')], false, today).current).toBeNull()
+  })
+
+  it('keeps a planned move-out rented until that day', () => {
+    const l = lease('a', '2027-01-01', '2027-12-31', '2027-07-01')
+    const on = (day: string) => resolveLeases([l], true, d(day))
+    expect(on('2027-06-30').state).toBe('vigente')
+    expect(on('2027-07-01').state).toBeNull()
+    expect(houseStatusFrom('RENTED', on('2027-07-01'))).toBe('AVAILABLE')
+    expect(leasesOverlap({ ...l, deadline: 12 }, term('2027-07-01', 6))).toBe(false)
+    expect(leasesOverlap({ ...l, deadline: 12 }, term('2027-06-30', 6))).toBe(true)
+  })
+
+  it('ignores a lease called off before it started', () => {
+    const off = lease('off', '2027-01-01', '2027-12-31', '2026-12-10')
+    const r = resolveLeases([lease('old', '2026-01-01', '2026-12-31'), off], true, today)
+    expect(r.current?.id).toBe('old')
+    expect(r.state).toBe('sinRenovar')
+    expect(leasesOverlap({ ...off, deadline: 12 }, term('2026-06-01', 12))).toBe(false)
+  })
+
+  it('does not count drafts', () => {
+    const r = resolveLeases([lease('d', '2027-01-01', '2027-12-31', null, 'DRAFT')], false, today)
+    expect(r.current).toBeNull()
+    expect(r.drafts).toHaveLength(1)
+    expect(r.stateOf('d')).toBe('borrador')
+  })
+
+  it('leaves a rented property without any lease as it is', () => {
+    expect(houseStatusFrom('RENTED', resolveLeases([], true, today))).toBe('RENTED')
   })
 })

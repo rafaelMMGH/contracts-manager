@@ -42,7 +42,8 @@ type HouseContract = {
   expirationDate: Date
   witnessName: string
   witness2Name: string
-  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED'
+  status: 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED'
+  terminatedOn: Date | null
   tenant: { fullName: string }
 }
 
@@ -151,6 +152,7 @@ function toMobileHouseDto(house: ReturnType<typeof withLeases>, today: Date): Mo
   const isPorVencer =
     state === 'vigente' &&
     upcoming.length === 0 &&
+    !contract!.terminatedOn &&
     daysUntil(contract!.expirationDate, today) <= EXPIRY_WINDOW_DAYS
   const rentMxn = contract ? Number(contract.rentPrice) : null
   const expiresInDays =
@@ -201,6 +203,7 @@ const houseInclude = {
       startDateDay: true,
       deadline: true,
       expirationDate: true,
+      terminatedOn: true,
       witnessName: true,
       witness2Name: true,
       status: true,

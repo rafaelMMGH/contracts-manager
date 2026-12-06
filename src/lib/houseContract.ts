@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { resolveLeases } from '@/lib/leaseRules'
+import { houseStatusFrom, resolveLeases } from '@/lib/leaseRules'
 
 /** What the lease rules need from each contract. */
 export const leaseSelect = {
@@ -9,6 +9,7 @@ export const leaseSelect = {
   startDate: true,
   expirationDate: true,
   deadline: true,
+  terminatedOn: true,
 } as const
 
 /**
@@ -26,11 +27,11 @@ export async function syncHouseStatusFromContracts(
   })
   if (!house) return
 
-  const { current } = resolveLeases(house.contracts, house.status === 'RENTED')
-  if (current && house.status !== 'RENTED')
-    await db.house.update({ where: { id: houseId }, data: { status: 'RENTED' } })
-  if (!current && house.status === 'RENTED')
-    await db.house.update({ where: { id: houseId }, data: { status: 'AVAILABLE' } })
+  const leases = resolveLeases(house.contracts, house.status === 'RENTED')
+  // Rentado with no lease at all also becomes Disponible after a lease change.
+  const status =
+    house.status === 'RENTED' && !leases.current ? 'AVAILABLE' : houseStatusFrom(house.status, leases)
+  if (status !== house.status) await db.house.update({ where: { id: houseId }, data: { status } })
 }
 
 /** YYYY-MM-DD for a lease date. Lease dates are UTC midnight, so they are read in UTC. */

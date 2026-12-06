@@ -37,15 +37,28 @@ export function leaseEnd(start: Date, months: number): Date {
   return new Date(Math.min(dayBefore, monthEnd))
 }
 
-type Term = { startDate: Date; expirationDate: Date; deadline: number }
+type Term = {
+  startDate: Date
+  expirationDate: Date
+  deadline: number
+  /** Move-out day: the property is free from this day on. */
+  terminatedOn?: Date | null
+}
 
 /**
- * Last day a lease really occupies. Leases made before the rule above end on
+ * Last day a lease really occupies (before its first day if it was called off
+ * before starting). Leases made before the rule above end on
  * the anniversary itself (that date is printed on paper, so it stays), but
  * their renewal may start that same day.
  */
 function lastOccupiedDay(l: Term): Date {
-  return new Date(Math.min(l.expirationDate.getTime(), leaseEnd(l.startDate, l.deadline).getTime()))
+  return new Date(
+    Math.min(
+      l.expirationDate.getTime(),
+      leaseEnd(l.startDate, l.deadline).getTime(),
+      l.terminatedOn ? plusDays(l.terminatedOn, -1).getTime() : Infinity
+    )
+  )
 }
 
 /** First day of the lease that follows this one. */
@@ -54,31 +67,38 @@ export function renewalStart(l: Term): Date {
 }
 
 export function leasesOverlap(a: Term, b: Term): boolean {
-  return a.startDate <= lastOccupiedDay(b) && b.startDate <= lastOccupiedDay(a)
+  const [endA, endB] = [lastOccupiedDay(a), lastOccupiedDay(b)]
+  if (endA < a.startDate || endB < b.startDate) return false
+  return a.startDate <= endB && b.startDate <= endA
 }
 
 /**
+ * - borrador: not signed; counts for nothing yet
  * - proximo: starts later
  * - vigente: in force today
  * - sinRenovar: ended, nothing follows it and the tenant hasn't left
  * - terminado: history
  */
-export type LeaseState = 'proximo' | 'vigente' | 'sinRenovar' | 'terminado'
+export type LeaseState = 'borrador' | 'proximo' | 'vigente' | 'sinRenovar' | 'terminado'
 
 export type LeaseLike = {
   id: string
-  /** CANCELLED = the tenant left. ACTIVE and EXPIRED mean the same: dates decide. */
-  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED'
+  /** DRAFT = not signed. The other values all mean signed: dates decide. */
+  status: 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED'
   startDate: Date
   expirationDate: Date
+  terminatedOn: Date | null
 }
 
 export type ResolvedLeases<T> = {
   /** The lease the property runs on: vigente, else the next one, else sin renovar. */
   current: T | null
-  state: Exclude<LeaseState, 'terminado'> | null
+  state: Exclude<LeaseState, 'borrador' | 'terminado'> | null
   /** Signed leases that haven't started, soonest first. */
   upcoming: T[]
+  drafts: T[]
+  /** The last tenant moved out and nobody followed: free, whatever status is saved. */
+  vacated: boolean
   stateOf: (id: string) => LeaseState
 }
 
@@ -88,7 +108,11 @@ export function resolveLeases<T extends LeaseLike>(
   rented: boolean,
   today = leaseToday()
 ): ResolvedLeases<T> {
-  const open = leases.filter((l) => l.status !== 'CANCELLED')
+  const drafts = leases.filter((l) => l.status === 'DRAFT')
+  const signed = leases.filter((l) => l.status !== 'DRAFT')
+  const open = signed.filter((l) => !l.terminatedOn || l.terminatedOn > today)
+  // Leases the tenant lived in and left; called-off ones never count.
+  const left = signed.filter((l) => l.terminatedOn && l.terminatedOn <= today && l.terminatedOn > l.startDate)
   const upcoming = open
     .filter((l) => l.startDate > today)
     .sort((a, b) => a.startDate.getTime() - b.startDate.getTime())
@@ -97,25 +121,25 @@ export function resolveLeases<T extends LeaseLike>(
     .filter((l) => l.startDate <= today && l.expirationDate >= today)
     .sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0]
 
-  let lapsed: T | undefined
-  if (rented && !inForce && upcoming.length === 0) {
-    const last = open
-      .filter((l) => l.expirationDate < today)
-      .sort((a, b) => b.expirationDate.getTime() - a.expirationDate.getTime())[0]
-    // A later lease that was cancelled means the tenant left: this one is history.
-    const vacated =
-      last &&
-      leases.some((l) => l.status === 'CANCELLED' && l.startDate >= last.expirationDate)
-    if (!vacated) lapsed = last
-  }
+  const lastEnded = open
+    .filter((l) => l.expirationDate < today)
+    .sort((a, b) => b.expirationDate.getTime() - a.expirationDate.getTime())[0]
+  // Someone who left after that lease ended closes it: it is history.
+  const closed = left.some((l) => !lastEnded || l.terminatedOn! >= lastEnded.expirationDate)
+  const lapsed =
+    rented && !inForce && upcoming.length === 0 && !closed ? lastEnded : undefined
 
   const current = inForce ?? upcoming[0] ?? lapsed ?? null
   return {
     current,
     state: inForce ? 'vigente' : upcoming[0] ? 'proximo' : lapsed ? 'sinRenovar' : null,
     upcoming,
+    drafts,
+    vacated: !current && closed,
     stateOf: (id) =>
-      id === inForce?.id
+      drafts.some((l) => l.id === id)
+        ? 'borrador'
+        : id === inForce?.id
         ? 'vigente'
         : upcoming.some((l) => l.id === id)
           ? 'proximo'
@@ -123,4 +147,16 @@ export function resolveLeases<T extends LeaseLike>(
             ? 'sinRenovar'
             : 'terminado',
   }
+}
+
+/**
+ * Property status to show and save. Derived on read because a planned move-out
+ * day arrives without anyone saving anything.
+ */
+export function houseStatusFrom<S extends 'AVAILABLE' | 'RENTED' | 'MAINTENANCE'>(
+  saved: S,
+  leases: Pick<ResolvedLeases<unknown>, 'current' | 'vacated'>
+): S | 'RENTED' | 'AVAILABLE' {
+  if (leases.current) return 'RENTED'
+  return saved === 'RENTED' && leases.vacated ? 'AVAILABLE' : saved
 }

@@ -181,7 +181,11 @@ export default function MobileHouseDetail({
     if (!house.contractId) return
     startContractTransition(async () => {
       try {
-        await cancelContract(house.contractId!)
+        const result = await cancelContract(house.contractId!)
+        if (!result.ok) {
+          notify.error(result.error)
+          return
+        }
         notify.success('Contrato cancelado')
         setConfirmCancelContract(false)
         router.refresh()
@@ -581,10 +585,7 @@ export default function MobileHouseDetail({
               ¿Cancelar el contrato de “{tenantLabel}”?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {house.contractState === 'proximo'
-                ? 'Se eliminará, porque aún no empieza.'
-                : 'Quedará en el historial como terminado.'}{' '}
-              El inmueble quedará libre si no tiene otro contrato.
+              Quedará en el historial como terminado. El inmueble quedará libre si no tiene otro contrato.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

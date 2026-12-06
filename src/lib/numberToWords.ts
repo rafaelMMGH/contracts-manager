@@ -67,6 +67,11 @@ function convert(n: number): string {
 }
 
 export function amountToWords(amount: number): string {
-  const intPart = Math.floor(amount)
+  const intPart = Math.floor(Math.round(amount * 100) / 100)
   return `${convert(intPart)} PESOS`
+}
+
+/** Two-digit cents for the "50/100" part of an amount. */
+export function centsOf(amount: number): string {
+  return String(Math.round(amount * 100) % 100).padStart(2, '0')
 }

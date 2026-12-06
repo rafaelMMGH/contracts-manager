@@ -44,6 +44,7 @@ Desktop and mobile web have separate layouts. The native iOS app is not in this 
 User
 ├── Owner ──< House ──< Contract >── Tenant
 │               └──< HouseImage
+│               Contract ──< ContractDocument (PDF of each signing)
 └── DeviceToken, ContractNotification (mobile reminders)
 ```
 
@@ -107,6 +108,7 @@ You need Node.js 24 and PostgreSQL 14 or later.
 | `npm run db:deploy` | Apply existing migrations |
 | `npm run db:studio` | Open Prisma Studio |
 | `npm run db:seed` | Create the first user |
+| `npm run db:backfill-pdfs` | Store a PDF for leases signed before PDFs were kept; safe to repeat |
 
 ## Deployment
 

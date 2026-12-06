@@ -5,6 +5,7 @@ import type { LeaseState } from '@/lib/leaseRules'
  * Contract states). The rules behind each state live in leaseRules.ts.
  */
 export const CONTRACT_STATE_LABEL: Record<LeaseState, string> = {
+  borrador: 'Borrador',
   proximo: 'Próximo',
   vigente: 'Vigente',
   sinRenovar: 'Sin renovar',

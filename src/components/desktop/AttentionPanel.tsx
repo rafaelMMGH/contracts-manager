@@ -232,7 +232,11 @@ function AttentionRow({
             toast.success(`${item.contract.houseLabel} liberado; el contrato de ${item.subject} quedó cancelado`, {
               action: {
                 label: 'Deshacer',
-                onClick: () => void undoMoveOutTenant(cmd.contractId).then(() => router.refresh()),
+                onClick: () =>
+                  void undoMoveOutTenant(cmd.contractId).then((result) => {
+                    if (!result.ok) toast.error(result.error)
+                    router.refresh()
+                  }),
               },
             })
         }

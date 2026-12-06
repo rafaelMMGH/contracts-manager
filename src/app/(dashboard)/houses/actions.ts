@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { leaseSelect } from '@/lib/houseContract'
-import { resolveLeases } from '@/lib/leaseRules'
+import { houseStatusFrom, resolveLeases } from '@/lib/leaseRules'
 import { assertOwned } from '@/lib/ownership'
 import { isForeignKeyError } from '@/lib/prismaErrors'
 import { requireUserId } from '@/lib/requireUserId'
@@ -123,11 +123,16 @@ export async function deleteHouse(id: string): Promise<DeleteHouseResult> {
 
   const house = await prisma.house.findFirst({
     where: { id, userId },
-    select: { status: true, images: { select: { pathname: true } } },
+    select: {
+      status: true,
+      images: { select: { pathname: true } },
+      contracts: { select: leaseSelect },
+    },
   })
   if (!house) return { ok: false, code: 'NOT_FOUND' }
 
-  if (house.status === 'RENTED') {
+  const leases = resolveLeases(house.contracts, house.status === 'RENTED')
+  if (houseStatusFrom(house.status, leases) === 'RENTED') {
     return { ok: false, code: 'RENTED' }
   }
 

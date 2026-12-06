@@ -55,17 +55,18 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
   ])
 
   const contracts = houses
-    .flatMap((h) => h.contracts.filter((c) => c.status !== 'CANCELLED').map((c) => ({ c, h })))
+    .flatMap((h) => h.contracts.map((c) => ({ c, h })))
     .sort((a, b) => a.c.expirationDate.getTime() - b.c.expirationDate.getTime())
 
   return [
     ...contracts.map(({ c, h }) => {
       const state = h.leases.stateOf(c.id)
       const when = {
+        borrador: `inicia ${shortDate.format(c.startDate)}`,
         proximo: `inicia ${shortDate.format(c.startDate)}`,
         vigente: `vence ${shortDate.format(c.expirationDate)}`,
         sinRenovar: `venció ${shortDate.format(c.expirationDate)}`,
-        terminado: `terminó ${shortDate.format(c.expirationDate)}`,
+        terminado: `terminó ${shortDate.format(c.terminatedOn ?? c.expirationDate)}`,
       }[state]
       return {
         id: c.id,

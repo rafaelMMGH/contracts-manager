@@ -5,7 +5,7 @@ import {
   View,
   StyleSheet,
 } from '@react-pdf/renderer'
-import { amountToWords } from './numberToWords'
+import { amountToWords, centsOf } from './numberToWords'
 import { formatContractDate } from './dates'
 
 const styles = StyleSheet.create({
@@ -62,6 +62,12 @@ const styles = StyleSheet.create({
     fontSize: 8,
     textAlign: 'center',
   },
+  note: {
+    fontSize: 7,
+    textAlign: 'center',
+    marginTop: 16,
+    color: '#555',
+  },
   witnessTitle: {
     fontSize: 9,
     fontFamily: 'Helvetica-Bold',
@@ -72,7 +78,7 @@ const styles = StyleSheet.create({
   },
 })
 
-interface ContractData {
+export interface ContractData {
   ownerName: string
   ownerAddress: string
   tenantName: string
@@ -87,6 +93,13 @@ interface ContractData {
   witnessName: string
   witness2Name: string
   signingDate: Date
+  /** "Ciudad, Estado" where it is signed: the property's. */
+  signingCity: string
+  /**
+   * Rebuilding a lease signed before PDFs were stored: keeps the old fixed city
+   * and "00/100", like the paper copy, and says it was generated later.
+   */
+  reconstructedOn?: Date
 }
 
 function u(str: string | number): string {
@@ -99,6 +112,14 @@ export function ContractPDF({ data }: { data: ContractData }) {
   const startDateStr = formatContractDate(new Date(data.startDate))
   const expirationDateStr = formatContractDate(new Date(data.expirationDate))
   const signingDateStr = formatContractDate(new Date(data.signingDate))
+
+  const rebuilt = data.reconstructedOn
+  const signingCity = rebuilt ? 'Tuxtla Gutiérrez, Chiapas' : data.signingCity
+  const cents = (amount: number) => (rebuilt ? '00' : centsOf(amount))
+  const pesos = (amount: number) =>
+    amount.toLocaleString('es-MX', {
+      minimumFractionDigits: !rebuilt && centsOf(amount) !== '00' ? 2 : 0,
+    })
 
   const houseTypeLabel =
     data.houseType === 'RESIDENTIAL' ? 'USO HABITACIONAL' : 'USO COMERCIAL'
@@ -139,7 +160,7 @@ export function ContractPDF({ data }: { data: ContractData }) {
         <Text style={styles.paragraph}>
           <Text style={styles.boldInline}>PRIMERA. -</Text>{' '}
           "EL ARRENDATARIO" PAGARÁ POR CONCEPTO DE RENTA POR UNA FRACCIÓN DE LA PROPIEDAD DESCRITA EN LAS DECLARACIONES PRIMERA DE ESTE CONTRATO, LA CANTIDAD DE{' '}
-          <Text style={styles.boldInline}>${data.rentPrice.toLocaleString('es-MX')} ({u(rentWords)} 00/100 MONEDA NACIONAL)</Text>,{' '}
+          <Text style={styles.boldInline}>${pesos(data.rentPrice)} ({u(rentWords)} {cents(data.rentPrice)}/100 MONEDA NACIONAL)</Text>,{' '}
           MENSUALES EL DÍA <Text style={styles.boldInline}>{data.startDateDay}</Text> DE CADA MES, EN EL DOMICILIO DE "EL ARRENDADOR". UBICADO EN LA{' '}
           <Text style={styles.boldInline}>{u(data.ownerAddress)}</Text>{' '}
           DE ESTA CIUDAD CAPITAL.
@@ -148,7 +169,7 @@ export function ContractPDF({ data }: { data: ContractData }) {
         <Text style={styles.paragraph}>
           <Text style={styles.boldInline}>SEGUNDA.-</Text>{' '}
           "EL ARRENDATARIO" ENTREGA A "EL ARRENDADOR" PARA GARANTIZAR SU ESTANCIA EN LA PROPIEDAD ARRENDADA, SE LE RECIBE COMO DEPÓSITO LA CANTIDAD DE{' '}
-          <Text style={styles.boldInline}>${data.depositPrice.toLocaleString('es-MX')} ({u(depositWords)} 00/100 MONEDA NACIONAL)</Text>,{' '}
+          <Text style={styles.boldInline}>${pesos(data.depositPrice)} ({u(depositWords)} {cents(data.depositPrice)}/100 MONEDA NACIONAL)</Text>,{' '}
           Y NO CAUSARÁ NINGÚN INTERÉS LEGAL, EL CUAL SERÁ DEVUELTO CUANDO "EL ARRENDATARIO" DESOCUPE LA PROPIEDAD, SIEMPRE Y CUANDO NO SE HAYA ATRASADO POR LOS SIGUIENTES CONCEPTOS DE RENTA, AGUA POTABLE, ENERGÍA ELÉCTRICA, ETC., ADEMÁS DE QUE LA PROPIEDAD ARRENDADA SE ENCUENTRE EN LAS MISMAS CONDICIONES QUE SE ENTREGÓ, TAN SOLO CON EL DESGASTE OCASIONADO POR SU USO NORMAL.
         </Text>
 
@@ -189,7 +210,7 @@ export function ContractPDF({ data }: { data: ContractData }) {
         </Text>
 
         <Text style={styles.paragraph}>
-          ESTE CONTRATO DE ARRENDAMIENTO SE EXTIENDE EN ORIGINAL Y COPIA Y SE FIRMA DE CONFORMIDAD POR LAS PARTES QUE AQUÍ INTERVIENEN, ENTERADOS DEL CONTENIDO Y ALCANCE DE TODAS Y CADA UNA DE LAS CLÁUSULAS ANTERIORES, AMBAS PARTES QUEDAN SOMETIDAS ANTE LAS AUTORIDADES JUDICIALES COMPETENTES DE ESTA CIUDAD EN CASO DE INCUMPLIMIENTO DE ALGUNA DE LAS CLÁUSULAS ANTERIORES FIRMAN POR ESTAR CONFORMES EN LA CIUDAD DE TUXTLA GUTIÉRREZ, CHIAPAS; A{' '}
+          ESTE CONTRATO DE ARRENDAMIENTO SE EXTIENDE EN ORIGINAL Y COPIA Y SE FIRMA DE CONFORMIDAD POR LAS PARTES QUE AQUÍ INTERVIENEN, ENTERADOS DEL CONTENIDO Y ALCANCE DE TODAS Y CADA UNA DE LAS CLÁUSULAS ANTERIORES, AMBAS PARTES QUEDAN SOMETIDAS ANTE LAS AUTORIDADES JUDICIALES COMPETENTES DE ESTA CIUDAD EN CASO DE INCUMPLIMIENTO DE ALGUNA DE LAS CLÁUSULAS ANTERIORES FIRMAN POR ESTAR CONFORMES EN LA CIUDAD DE {u(signingCity)}; A{' '}
           <Text style={styles.boldInline}>{u(signingDateStr)}</Text>.
         </Text>
 
@@ -221,6 +242,12 @@ export function ContractPDF({ data }: { data: ContractData }) {
             <Text style={styles.signatureName}>C. {u(data.witness2Name)}</Text>
           </View>
         </View>
+        {rebuilt ? (
+          <Text style={styles.note}>
+            Copia generada por el sistema el {rebuilt.toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City' })}, después
+            de la firma. El contrato firmado en papel es el original.
+          </Text>
+        ) : null}
       </Page>
     </Document>
   )

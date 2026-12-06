@@ -27,6 +27,7 @@ const BAND_LABEL: Record<ContractBand, string> = {
 /** Status chips (DESIGN.md › Web shell › status). */
 const STATE: Record<LeaseState, { label: string; chip: string; dot: string }> = {
   vigente: { label: CONTRACT_STATE_LABEL.vigente, chip: 'bg-brand-50 text-brand-600', dot: 'bg-brand-500' },
+  borrador: { label: CONTRACT_STATE_LABEL.borrador, chip: 'border border-dashed border-border text-text-secondary', dot: 'bg-text-muted' },
   proximo: { label: CONTRACT_STATE_LABEL.proximo, chip: 'bg-black/[0.045] text-text-primary', dot: 'bg-brand-500' },
   sinRenovar: { label: CONTRACT_STATE_LABEL.sinRenovar, chip: 'bg-crit/10 text-crit', dot: 'bg-crit' },
   terminado: { label: CONTRACT_STATE_LABEL.terminado, chip: 'bg-black/[0.045] text-text-secondary', dot: 'bg-text-muted' },
@@ -37,7 +38,7 @@ const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
 const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 function dueText(r: ContractRow) {
-  if (r.state === 'proximo') return `inicia ${date.format(r.start)}`
+  if (r.state === 'proximo' || r.state === 'borrador') return `inicia ${date.format(r.start)}`
   if (r.state === 'sinRenovar') return `hace ${Math.max(1, -r.days)} d`
   if (r.state !== 'vigente' || r.days > 60) return null
   return r.days <= 0 ? 'hoy' : `en ${r.days} d`
@@ -103,7 +104,7 @@ export default async function ContractsPage({
   const totalCurrent = current.length
   const totalVigentes = current.filter((r) => r.state === 'vigente').length
   const totalLapsed = current.filter((r) => r.state === 'sinRenovar').length
-  const totalUpcoming = totalCurrent - totalVigentes - totalLapsed
+  const totalUpcoming = current.filter((r) => r.state === 'proximo').length
   const totalHistory = byOwner.length - totalCurrent
 
   return (

@@ -95,7 +95,8 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
 
   for (const h of houses) {
     const { current: c, state, upcoming } = h.leases
-    if (!c || state === 'proximo') continue
+    // A planned move-out leaves nothing to renew.
+    if (!c || state === 'proximo' || c.terminatedOn) continue
     const days = daysUntil(c.expirationDate, today)
     const isPast = state === 'sinRenovar'
     if (!isPast && (upcoming.length > 0 || days > EXPIRY_WINDOW_DAYS)) continue

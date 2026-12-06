@@ -34,7 +34,8 @@ export async function getContractsIndex(userId: string) {
         const days = daysUntil(c.expirationDate, today)
         const state = h.leases.stateOf(c.id)
         let band: ContractRow['band'] = null
-        if (state === 'sinRenovar') band = 'expired'
+        if (c.terminatedOn) band = null
+        else if (state === 'sinRenovar') band = 'expired'
         // With a renewal lined up there is nothing to do.
         else if (state === 'vigente' && h.leases.upcoming.length === 0 && days <= EXPIRY_WINDOW_DAYS)
           band = days <= 15 ? 'd15' : days <= 30 ? 'd30' : 'd60'

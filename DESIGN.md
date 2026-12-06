@@ -171,6 +171,7 @@ Exception: the three Cartera tiles on the web home carry a small tinted icon chi
 
 | State | Meaning | Counted as |
 |---|---|---|
+| Borrador | Not signed yet | Nothing |
 | Próximo | Signed, starts later | Not in rent or Contratos vigentes until it starts |
 | Vigente | In force today (first to last day, both included; one per house) | Renta vigente, Contratos vigentes |
 | Por vencer | A Vigente contract ending within 60 days; a band, not a separate state | Vigente |

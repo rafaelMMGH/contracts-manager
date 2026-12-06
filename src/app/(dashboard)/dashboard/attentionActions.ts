@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { terminateContract, undoTermination } from '@/app/(dashboard)/contracts/actions'
 import { prisma } from '@/lib/prisma'
 import { syncHouseStatusFromContracts } from '@/lib/houseContract'
 import { leaseToday } from '@/lib/leaseRules'
@@ -39,43 +40,16 @@ export async function undoMarkHouseAvailable(houseId: string) {
 }
 
 /**
- * Attention queue: the tenant left without renewing. The ended lease is closed
- * (Cancelado, kept as history) and the house goes back to Disponible.
+ * Attention queue: the tenant left without renewing. The ended lease is kept as
+ * history and the house goes back to Disponible.
  * Returns true when it changed something, so the caller can offer "Deshacer".
  */
 export async function moveOutTenant(contractId: string): Promise<boolean> {
-  const userId = await requireUserId()
-  const contract = await prisma.contract.findFirst({
-    where: {
-      id: contractId,
-      userId,
-      status: { not: 'CANCELLED' },
-      expirationDate: { lt: leaseToday() },
-    },
-    select: { houseId: true },
-  })
-  if (!contract) return false
-
-  await prisma.$transaction(async (tx) => {
-    await tx.contract.update({ where: { id: contractId }, data: { status: 'CANCELLED' } })
-    await syncHouseStatusFromContracts(contract.houseId, userId, tx)
-  })
-  revalidateHouse(contract.houseId)
-  return true
+  const today = leaseToday().toISOString().slice(0, 10)
+  return (await terminateContract(contractId, today, 'El inquilino se fue sin renovar')).ok
 }
 
-/** Undo for moveOutTenant: reopen the lease and mark the house as Rentado again. */
+/** Undo for moveOutTenant. */
 export async function undoMoveOutTenant(contractId: string) {
-  const userId = await requireUserId()
-  const contract = await prisma.contract.findFirst({
-    where: { id: contractId, userId, status: 'CANCELLED' },
-    select: { houseId: true },
-  })
-  if (!contract) return
-
-  await prisma.$transaction([
-    prisma.contract.update({ where: { id: contractId }, data: { status: 'ACTIVE' } }),
-    prisma.house.updateMany({ where: { id: contract.houseId, userId }, data: { status: 'RENTED' } }),
-  ])
-  revalidateHouse(contract.houseId)
+  return undoTermination(contractId)
 }

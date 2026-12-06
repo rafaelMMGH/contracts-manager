@@ -39,6 +39,7 @@ export async function GET(
       witnessName: contract.witnessName,
       witness2Name: contract.witness2Name,
       signingDate: contract.signingDate,
+      signingCity: `${house.city}, ${house.state}`,
     },
   }) as unknown as React.ReactElement<DocumentProps>
 

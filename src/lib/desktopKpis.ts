@@ -35,7 +35,7 @@ export async function getDesktopKpis(userId: string): Promise<DesktopKpi[]> {
   const { today, houses } = await getPortfolio(userId)
   const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
   const signedThisMonth = await prisma.contract.count({
-    where: { userId, signingDate: { gte: monthStart } },
+    where: { userId, status: { not: 'DRAFT' }, signingDate: { gte: monthStart } },
   })
 
   // One lease per property: a renewal signed early counts once it starts.

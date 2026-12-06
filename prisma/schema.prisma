@@ -24,8 +24,8 @@ model User {
   contractNotifications ContractNotification[]
 
   // NextAuth required fields
-  accounts  Account[]
-  sessions  Session[]
+  accounts Account[]
+  sessions Session[]
 }
 
 model Account {
@@ -120,57 +120,85 @@ model HouseImage {
 }
 
 model Tenant {
-  id                       String   @id @default(cuid())
-  userId                   String
-  fullName                 String
-  dateOfBirth              DateTime?
-  curpRfc                  String?
-  phone                    String
-  email                    String?
-  currentAddress           String?
-  emergencyContactName     String?
-  emergencyContactPhone    String?
-  referenceName            String?
-  referencePhone           String?
-  referenceRelationship    String?
-  employerName             String?
-  employerPhone            String?
-  monthlyIncome            Decimal?
-  createdAt                DateTime @default(now())
-  updatedAt                DateTime @updatedAt
+  id                    String    @id @default(cuid())
+  userId                String
+  fullName              String
+  dateOfBirth           DateTime?
+  curpRfc               String?
+  phone                 String
+  email                 String?
+  currentAddress        String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  referenceName         String?
+  referencePhone        String?
+  referenceRelationship String?
+  employerName          String?
+  employerPhone         String?
+  monthlyIncome         Decimal?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   contracts Contract[]
 }
 
+/// DRAFT = never signed. Any other value = signed: dates and terminatedOn decide
+/// the rest (src/lib/leaseRules.ts). New signed leases are always ACTIVE.
 enum ContractStatus {
+  DRAFT
   ACTIVE
   EXPIRED
   CANCELLED
 }
 
 model Contract {
-  id             String         @id @default(cuid())
-  userId         String
-  houseId        String
-  tenantId       String
-  rentPrice      Decimal
-  depositPrice   Decimal
-  startDate      DateTime
-  startDateDay   Int
-  deadline       Int
-  expirationDate DateTime
-  witnessName    String
-  witness2Name   String
-  signingDate    DateTime       @default(now())
-  status         ContractStatus @default(ACTIVE)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id                String         @id @default(cuid())
+  userId            String
+  houseId           String
+  tenantId          String
+  rentPrice         Decimal
+  depositPrice      Decimal
+  startDate         DateTime
+  startDateDay      Int
+  deadline          Int
+  expirationDate    DateTime
+  witnessName       String
+  witness2Name      String
+  signingDate       DateTime       @default(now())
+  status            ContractStatus @default(ACTIVE)
+  /// Signed, but unlocked to correct a mistake. Still counts as signed.
+  reopenedAt        DateTime?
+  /// Move-out day: the property is free from this day on. Can be in the future.
+  terminatedOn      DateTime?
+  terminationReason String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   house         House                  @relation(fields: [houseId], references: [id])
   tenant        Tenant                 @relation(fields: [tenantId], references: [id])
   notifications ContractNotification[]
+  documents     ContractDocument[]
+}
+
+/// The PDF exactly as signed. One row per signing; the newest one is current.
+/// Kept here and not in Vercel Blob: that store is public.
+model ContractDocument {
+  id            String    @id @default(cuid())
+  contractId    String
+  pdf           Bytes
+  signedOn      DateTime
+  /// Leases signed before PDFs were stored: rebuilt later, the paper copy rules.
+  reconstructed Boolean   @default(false)
+  /// Set when the lease was reopened to correct it, which replaced this PDF.
+  reopenedAt    DateTime?
+  reopenReason  String?
+  createdAt     DateTime  @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, createdAt])
 }
 
 model DeviceToken {
@@ -194,7 +222,6 @@ model ContractNotification {
   contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
-
 
 /// Attempt counters (login). Keys are hashed; rows are disposable once resetAt passes.
 model RateLimit {

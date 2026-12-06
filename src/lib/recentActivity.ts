@@ -1,3 +1,4 @@
+import { getPortfolio } from '@/lib/portfolio'
 import { prisma } from '@/lib/prisma'
 
 const LIMIT = 4
@@ -41,7 +42,8 @@ export async function getRecentActivity(userId: string): Promise<RecentItem[]> {
   const recent = { orderBy: { updatedAt: 'desc' as const }, take: LIMIT }
   const houseSelect = { name: true, street: true, number: true } as const
 
-  const [houses, tenants, owners, contracts] = await Promise.all([
+  const [portfolio, houses, tenants, owners, contracts] = await Promise.all([
+    getPortfolio(userId),
     prisma.house.findMany({
       where: { userId },
       select: { id: true, status: true, updatedAt: true, ...houseSelect },
@@ -71,12 +73,13 @@ export async function getRecentActivity(userId: string): Promise<RecentItem[]> {
   ])
 
   const now = new Date()
+  const statusOf = new Map(portfolio.houses.map((h) => [h.id, h.status]))
   const items: (RecentItem & { at: Date })[] = [
     ...houses.map((h) => ({
       key: `house:${h.id}`,
       kind: 'house' as const,
       title: place(h),
-      meta: `Inmueble · ${HOUSE_STATUS[h.status] ?? h.status} · ${relativeTime(h.updatedAt, now)}`,
+      meta: `Inmueble · ${HOUSE_STATUS[statusOf.get(h.id) ?? h.status]} · ${relativeTime(h.updatedAt, now)}`,
       href: `/houses/${h.id}`,
       at: h.updatedAt,
     })),

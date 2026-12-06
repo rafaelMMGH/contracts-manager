@@ -160,3 +160,14 @@ export function houseStatusFrom<S extends 'AVAILABLE' | 'RENTED' | 'MAINTENANCE'
   if (leases.current) return 'RENTED'
   return saved === 'RENTED' && leases.vacated ? 'AVAILABLE' : saved
 }
+
+/** What people see: a free property with a draft is Apartado. Never saved. */
+export type HouseDisplayStatus = 'AVAILABLE' | 'RESERVED' | 'RENTED' | 'MAINTENANCE'
+
+export function displayStatusFrom(
+  saved: 'AVAILABLE' | 'RENTED' | 'MAINTENANCE',
+  leases: Pick<ResolvedLeases<unknown>, 'current' | 'vacated' | 'drafts'>
+): HouseDisplayStatus {
+  const status = houseStatusFrom(saved, leases)
+  return status === 'AVAILABLE' && leases.drafts.length > 0 ? 'RESERVED' : status
+}

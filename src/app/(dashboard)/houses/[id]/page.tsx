@@ -10,9 +10,9 @@ export default async function HouseDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ contrato?: string }>
+  searchParams: Promise<{ contrato?: string; corregir?: string }>
 }) {
-  const [{ id }, { contrato }] = await Promise.all([params, searchParams])
+  const [{ id }, { contrato, corregir }] = await Promise.all([params, searchParams])
   const session = await getServerSession(authOptions)
   const userId = session!.user.id
 
@@ -41,16 +41,14 @@ export default async function HouseDetailPage({
         }
       : null
 
-  // ?contrato=editar|renovar need a contract; ?contrato=nuevo needs none.
+  // ?contrato=renovar needs a contract; ?contrato=nuevo needs none.
   const hasContract = Boolean(detail.house.contractId)
   const initialContractSheet =
-    contrato === 'editar' && hasContract
-      ? ('edit' as const)
-      : contrato === 'renovar' && renewDefaults
-        ? ('renew' as const)
-        : contrato === 'nuevo' && !hasContract
-          ? ('create' as const)
-          : null
+    contrato === 'renovar' && renewDefaults
+      ? ('renew' as const)
+      : contrato === 'nuevo' && !hasContract
+        ? ('create' as const)
+        : null
 
   /* No page-level ViewTransition: live root + shared image morph.
      Page slides ghost over the live tree and fight the photo morph. */
@@ -60,8 +58,9 @@ export default async function HouseDetailPage({
       owners={owners}
       tenants={tenants}
       formDefaults={detail.formDefaults}
-      contractDefaults={detail.contractDefaults}
-      contractTenantName={detail.contractTenantName}
+      leases={detail.leases}
+      // ?corregir=<id>: a lease just reopened from the home queue.
+      initialEditId={detail.leases.find((l) => l.id === corregir && l.reopened)?.id}
       initialContractSheet={initialContractSheet}
       renewDefaults={renewDefaults}
     />

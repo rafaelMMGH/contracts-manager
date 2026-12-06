@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { leaseSelect } from '@/lib/houseContract'
-import { houseStatusFrom, resolveLeases } from '@/lib/leaseRules'
+import { displayStatusFrom, resolveLeases } from '@/lib/leaseRules'
 import HousesClient from './HousesClient'
 import MobileHousesListRedirect from './MobileHousesListRedirect'
 
@@ -33,7 +33,7 @@ export default async function HousesPage() {
     const leases = resolveLeases(contracts, house.status === 'RENTED')
     return {
       ...house,
-      status: houseStatusFrom(house.status, leases),
+      status: displayStatusFrom(house.status, leases),
       hasContract: leases.current !== null,
     }
   })

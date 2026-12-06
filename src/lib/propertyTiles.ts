@@ -1,12 +1,12 @@
 import { getPortfolio } from '@/lib/portfolio'
-import type { HouseStatus } from '@prisma/client'
+import type { HouseDisplayStatus } from '@/lib/leaseRules'
 
 const MAX_TILES = 4
 
 export type PropertyTile = {
   id: string
   name: string
-  status: HouseStatus
+  status: HouseDisplayStatus
   /** Rentado on a lease that already ended: show "Sin renovar" instead of "Rentado". */
   lapsed: boolean
 }

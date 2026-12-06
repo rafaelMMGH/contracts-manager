@@ -164,14 +164,15 @@ The web app at `md` and up (sidebar + top header) is a calm desk tool. It remaps
 | Aviso | `#B45309` | `#F59E0B` @ 14% | Vence en 16–30 días, Mantenimiento |
 | Disponible | `#2E7D32` | `#4CAF50` @ 12% | Inmueble disponible |
 | Rentado | `brand-600` | `brand-50` | Inmueble rentado |
+| Apartado / Borrador | `ink-2` | dashed `line` border | Free property with an unsigned lease; the lease itself |
 
 Exception: the three Cartera tiles on the web home carry a small tinted icon chip for identity, in non-status hues only: Renta vigente `brand-600`, Ocupación `--fjord-teal`, Contratos vigentes `--fjord-slate` (icon `#4A648C` for contrast). Never green, amber or red there.
 
-**Contract states** — one vocabulary on every surface (home, search, Contratos, sheets); labels live in `src/lib/contractStates.ts`, rules in `src/lib/leaseRules.ts`. Database enums stay `ACTIVE / EXPIRED / CANCELLED`.
+**Contract states** — one vocabulary on every surface (home, search, Contratos, sheets); labels live in `src/lib/contractStates.ts`, rules in `src/lib/leaseRules.ts`. The database only tells drafts (`DRAFT`) from signed leases; dates decide the rest.
 
 | State | Meaning | Counted as |
 |---|---|---|
-| Borrador | Not signed yet | Nothing |
+| Borrador | Not signed yet; shown under "Falta firmar", with leases being corrected | Nothing |
 | Próximo | Signed, starts later | Not in rent or Contratos vigentes until it starts |
 | Vigente | In force today (first to last day, both included; one per house) | Renta vigente, Contratos vigentes |
 | Por vencer | A Vigente contract ending within 60 days; a band, not a separate state | Vigente |

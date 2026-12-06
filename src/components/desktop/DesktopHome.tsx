@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   FileText,
@@ -13,9 +14,10 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { HouseStatus } from "@prisma/client";
+import type { HouseDisplayStatus } from "@/lib/leaseRules";
 import type { PropertyTile } from "@/lib/propertyTiles";
 import type { RecentItem, RecentKind } from "@/lib/recentActivity";
+import LeaseActionSheet, { type LeaseAction } from "@/components/leases/LeaseActionSheet";
 import type { RunningContract } from "@/lib/runningContracts";
 import AttentionPanel, { useAttentionQueue } from "./AttentionPanel";
 import ContractSheet, { type ContractSheetState } from "./ContractSheet";
@@ -47,7 +49,7 @@ const RECENT_ICON: Record<RecentKind, LucideIcon> = {
 };
 
 /** Status chips (DESIGN.md › Web shell › status). Hue is reserved for status. */
-const STATUS_STYLE: Record<HouseStatus, { label: string; chip: string; dot: string }> = {
+const STATUS_STYLE: Record<HouseDisplayStatus, { label: string; chip: string; dot: string }> = {
   RENTED: {
     label: "Rentado",
     chip: "bg-brand-50 text-brand-600",
@@ -57,6 +59,11 @@ const STATUS_STYLE: Record<HouseStatus, { label: string; chip: string; dot: stri
     label: "Disponible",
     chip: "bg-ok-fill/[0.12] text-ok",
     dot: "bg-ok-fill",
+  },
+  RESERVED: {
+    label: "Apartado",
+    chip: "border border-dashed border-border text-text-secondary",
+    dot: "bg-text-muted",
   },
   MAINTENANCE: {
     label: "Mantenimiento",
@@ -241,6 +248,8 @@ export default function DesktopHome({
   const { visible, snoozed, snooze, unsnooze } = useAttentionQueue(attention);
   const summary = buildSummary(visible, snoozed.length, kpis);
   const [sheet, setSheet] = useState<ContractSheetState>(null);
+  const [leaseAction, setLeaseAction] = useState<LeaseAction | null>(null);
+  const router = useRouter();
   const lapsedRent = kpis.find((k) => k.id === "income")?.atRisk;
   // First arrival in this tab gets the full entrance; coming back to Inicio just settles.
   const [quick] = useState(() => entered);
@@ -279,6 +288,7 @@ export default function DesktopHome({
             onSnooze={snooze}
             onUnsnooze={unsnooze}
             onOpenSheet={(item, mode) => setSheet({ mode, contract: item.contract })}
+            onLeaseAction={setLeaseAction}
           />
 
           <Panel
@@ -422,6 +432,15 @@ export default function DesktopHome({
         </div>
       </div>
 
+      <LeaseActionSheet
+        action={leaseAction}
+        onClose={() => setLeaseAction(null)}
+        // A reopened lease is edited on its property page.
+        onDone={({ kind, lease }) => {
+          const item = attention.find((i) => i.contract.contractId === lease.id);
+          if (kind === "reopen" && item) router.push(`/houses/${item.contract.houseId}?corregir=${lease.id}`);
+        }}
+      />
       <ContractSheet state={sheet} tenants={tenants} onClose={() => setSheet(null)} />
     </div>
   );

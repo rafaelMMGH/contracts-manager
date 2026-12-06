@@ -5,7 +5,7 @@ import { documentInclude, renderContractPdf } from '@/lib/contractDocument'
 import { prisma } from '@/lib/prisma'
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params
@@ -20,15 +20,19 @@ export async function GET(
   })
   if (!contract) return new NextResponse('Contrato no encontrado', { status: 404 })
 
+  // ?version=<id>: an earlier PDF, replaced by a correction.
+  const version = request.nextUrl.searchParams.get('version')
+
   // Signed: the stored PDF, whatever changed since. Draft or being corrected: a fresh one.
   const signed = contract.status !== 'DRAFT' && !contract.reopenedAt
-  const stored = signed
+  const stored = signed || version
     ? await prisma.contractDocument.findFirst({
-        where: { contractId: id },
+        where: { contractId: id, ...(version ? { id: version } : {}) },
         orderBy: { createdAt: 'desc' },
         select: { pdf: true },
       })
     : null
+  if (version && !stored) return new NextResponse('Contrato no encontrado', { status: 404 })
   const pdf = stored?.pdf ?? (await renderContractPdf(contract, signed))
 
   // Header values must be plain ASCII: "LÓPEZ" → "LOPEZ".

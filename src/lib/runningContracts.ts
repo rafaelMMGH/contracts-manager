@@ -57,10 +57,15 @@ export async function getRunningContracts(
   const { today, houses } = await getPortfolio(userId)
   const running = houses
     .filter((h) => h.leases.state === 'vigente')
-    .map((h) => ({ house: h, c: h.leases.current! }))
-    .sort((a, b) => a.c.expirationDate.getTime() - b.c.expirationDate.getTime())
+    .map((h) => {
+      const c = h.leases.current!
+      // A planned move-out is the real end.
+      const end = c.terminatedOn && c.terminatedOn < c.expirationDate ? c.terminatedOn : c.expirationDate
+      return { house: h, c, end }
+    })
+    .sort((a, b) => a.end.getTime() - b.end.getTime())
 
-  const rows = running.slice(0, MAX_ROWS).map(({ house, c }) => {
+  const rows = running.slice(0, MAX_ROWS).map(({ house, c, end }) => {
     const term = c.expirationDate.getTime() - c.startDate.getTime()
     const elapsed = today.getTime() - c.startDate.getTime()
     const month = Math.min(c.deadline, monthsBetween(c.startDate, today) + 1)
@@ -72,8 +77,8 @@ export async function getRunningContracts(
       title: `${c.tenant.fullName} · ${house.label}`,
       meta: `Mes ${month} de ${c.deadline} · ${money.format(Number(c.rentPrice))}/mes`,
       progress: term > 0 ? Math.min(1, elapsed / term) : 1,
-      remaining: remainingLabel(today, c.expirationDate),
-      daysLeft: daysUntil(c.expirationDate, today),
+      remaining: remainingLabel(today, end),
+      daysLeft: daysUntil(end, today),
     }
   })
 

@@ -1,6 +1,6 @@
 'use server'
 
-import { CONTRACT_STATE_LABEL } from '@/lib/contractStates'
+import { CONTRACT_STATE_LABEL, HOUSE_STATUS_LABEL } from '@/lib/contractStates'
 import { getPortfolio } from '@/lib/portfolio'
 import { prisma } from '@/lib/prisma'
 import { requireUserId } from '@/lib/requireUserId'
@@ -18,13 +18,6 @@ export type SearchEntry = {
   /** Houses only: owner name, shown in the "Nuevo contrato" picker. */
   owner?: string
 }
-
-const HOUSE_STATUS: Record<string, string> = {
-  AVAILABLE: 'Disponible',
-  RENTED: 'Rentado',
-  MAINTENANCE: 'Mantenimiento',
-}
-
 
 const shortDate = new Intl.DateTimeFormat('es-MX', {
   day: 'numeric',
@@ -84,7 +77,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
         label: h.label,
         detail: [
           h.name?.trim() ? `${h.street} #${h.number}` : h.colony,
-          lapsed ? 'Sin renovar' : HOUSE_STATUS[h.status],
+          lapsed ? 'Sin renovar' : HOUSE_STATUS_LABEL[h.status],
         ]
           .filter(Boolean)
           .join(' · '),

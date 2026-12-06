@@ -4,9 +4,10 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
+import OutsideChiapasNotice from '@/components/leases/OutsideChiapasNotice'
 import SlideSheet from '@/components/SlideSheet'
 import ContractFormFields from '@/app/(dashboard)/contracts/ContractFormFields'
-import { createContract, updateContract } from '@/app/(dashboard)/contracts/actions'
+import { createDraft, saveLeaseTerms } from '@/app/(dashboard)/contracts/actions'
 import { notify } from '@/lib/toast'
 import { DAY_MS, leaseEnd, leaseToday } from '@/lib/leaseRules'
 import { cn } from '@/lib/utils'
@@ -23,9 +24,9 @@ const TITLE: Record<ContractSheetMode, string> = {
 }
 
 const SUBMIT: Record<ContractSheetMode, string> = {
-  renew: 'Crear renovación',
+  renew: 'Guardar borrador',
   edit: 'Guardar cambios',
-  create: 'Crear contrato',
+  create: 'Guardar borrador',
 }
 
 /** Quick rent changes on renewal, relative to the previous rent. */
@@ -179,8 +180,8 @@ export default function ContractSheet({
       try {
         const editing = mode === 'edit' && contract?.contractId
         const result = editing
-          ? await updateContract(contract.contractId!, fd)
-          : await createContract(fd)
+          ? await saveLeaseTerms(contract.contractId!, fd)
+          : await createDraft(fd)
         if (!result.ok) {
           notify.error(result.error)
           return
@@ -191,9 +192,9 @@ export default function ContractSheet({
           const { id } = result
           // Next real-world step: the document to sign.
           toast.success(
-            mode === 'renew' ? `Contrato de ${who} renovado` : 'Contrato creado',
+            mode === 'renew' ? `Renovación de ${who} en borrador` : 'Borrador guardado',
             {
-              description: 'Genera el PDF para firmarlo.',
+              description: 'Imprime el PDF y, ya firmado, márcalo como firmado.',
               action: { label: 'Ver PDF', onClick: () => router.push(`/contracts/${id}/pdf`) },
               duration: 10000,
             }
@@ -246,10 +247,11 @@ export default function ContractSheet({
         >
           {mode === 'renew' ? (
             <p className="text-[13px] text-text-secondary">
-              Se crea un contrato nuevo con las mismas condiciones, empezando al terminar el
-              anterior. El anterior queda en el historial.
+              Se crea un borrador con las mismas condiciones, empezando al terminar el
+              anterior. No cuenta hasta que lo marques como firmado.
             </p>
           ) : null}
+          <OutsideChiapasNotice state={contract.houseState} />
           <Outcome mode={mode} draft={draft} saved={contract.edit} previousRent={previousRent} onAdjust={adjust} />
           <ContractFormFields
             lockedHouseId={contract.houseId}

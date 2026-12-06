@@ -7,16 +7,16 @@ A rental management app for the Mexican market, with a Spanish UI. Property mana
 1. Register an **owner**.
 2. Add their **property** (address, photos, map location).
 3. Register a **tenant**.
-4. Create a **contract** linking the property and tenant. The property is marked as rented.
-5. Download the **lease PDF**.
-6. Follow the **expiry queue** on the home page: renew, edit, or free the property when the tenant leaves. A renewal creates a new contract and keeps the old one as history.
+4. Create a **contract** linking the property and tenant. It starts as a draft, and a free property shows as *Apartado*.
+5. Print the **lease PDF**, sign it on paper, then choose **Marcar como firmado**. This locks the terms, stores the PDF, and marks the property as rented once the lease starts.
+6. Follow the **expiry queue** on the home page: sign drafts, renew, or end the lease when the tenant leaves. Signed leases are never deleted; correcting one needs a reason and keeps the earlier PDF.
 
 ## Pages
 
 | Route | Purpose |
 |---|---|
 | `/login` | Email and password access |
-| `/` | KPIs, recent activity, properties, and leases that need attention: overdue, expiring within 60 days, or missing |
+| `/` | KPIs, recent activity, properties, and leases that need attention: overdue, expiring within 60 days, unsigned, or missing |
 | `/contracts` | All leases, filtered by urgency or owner, plus history |
 | `/contracts/[id]/pdf` | Lease document |
 | `/houses`, `/houses/[id]` | Property list and detail, where contracts are also managed |

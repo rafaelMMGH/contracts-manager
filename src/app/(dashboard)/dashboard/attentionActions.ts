@@ -1,10 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { terminateContract, undoTermination } from '@/app/(dashboard)/contracts/actions'
 import { prisma } from '@/lib/prisma'
 import { syncHouseStatusFromContracts } from '@/lib/houseContract'
-import { leaseToday } from '@/lib/leaseRules'
 import { requireUserId } from '@/lib/requireUserId'
 
 function revalidateHouse(houseId: string) {
@@ -37,19 +35,4 @@ export async function undoMarkHouseAvailable(houseId: string) {
     data: { status: 'RENTED' },
   })
   revalidateHouse(houseId)
-}
-
-/**
- * Attention queue: the tenant left without renewing. The ended lease is kept as
- * history and the house goes back to Disponible.
- * Returns true when it changed something, so the caller can offer "Deshacer".
- */
-export async function moveOutTenant(contractId: string): Promise<boolean> {
-  const today = leaseToday().toISOString().slice(0, 10)
-  return (await terminateContract(contractId, today, 'El inquilino se fue sin renovar')).ok
-}
-
-/** Undo for moveOutTenant. */
-export async function undoMoveOutTenant(contractId: string) {
-  return undoTermination(contractId)
 }

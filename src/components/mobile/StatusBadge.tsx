@@ -12,6 +12,7 @@ type StatusBadgeProps = {
 
 const LABELS: Record<MobileBadgeStatus, string> = {
   disponible: 'Disponible',
+  apartado: 'Apartado',
   rentado: 'Rentado',
   por_vencer: 'Por vencer',
   vencido: CONTRACT_STATE_LABEL.sinRenovar,
@@ -21,6 +22,7 @@ const LABELS: Record<MobileBadgeStatus, string> = {
 const STYLES = {
   default: {
     disponible: 'bg-emerald-50 text-emerald-700',
+    apartado: 'bg-slate-100 text-slate-700',
     rentado: 'bg-yellow-50 text-yellow-800',
     por_vencer: 'bg-red-50 text-red-700',
     vencido: 'bg-red-50 text-red-800',
@@ -29,6 +31,8 @@ const STYLES = {
   onImage: {
     disponible:
       'border-emerald-100/55 bg-emerald-800/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
+    apartado:
+      'border-slate-100/50 bg-slate-700/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
     rentado:
       'border-yellow-100/50 bg-yellow-800/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
     por_vencer:

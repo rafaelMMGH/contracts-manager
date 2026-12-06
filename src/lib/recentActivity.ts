@@ -1,3 +1,4 @@
+import { HOUSE_STATUS_LABEL } from '@/lib/contractStates'
 import { getPortfolio } from '@/lib/portfolio'
 import { prisma } from '@/lib/prisma'
 
@@ -11,12 +12,6 @@ export type RecentItem = {
   title: string
   meta: string
   href: string
-}
-
-const HOUSE_STATUS: Record<string, string> = {
-  AVAILABLE: 'Disponible',
-  RENTED: 'Rentado',
-  MAINTENANCE: 'Mantenimiento',
 }
 
 const rtf = new Intl.RelativeTimeFormat('es-MX', { numeric: 'auto' })
@@ -79,7 +74,7 @@ export async function getRecentActivity(userId: string): Promise<RecentItem[]> {
       key: `house:${h.id}`,
       kind: 'house' as const,
       title: place(h),
-      meta: `Inmueble · ${HOUSE_STATUS[statusOf.get(h.id) ?? h.status]} · ${relativeTime(h.updatedAt, now)}`,
+      meta: `Inmueble · ${HOUSE_STATUS_LABEL[statusOf.get(h.id) ?? h.status]} · ${relativeTime(h.updatedAt, now)}`,
       href: `/houses/${h.id}`,
       at: h.updatedAt,
     })),

@@ -6,16 +6,26 @@ import {
 import type { MobileHouseDto } from '@/components/mobile/types'
 import type { ContractFormDefaults } from '@/app/(dashboard)/contracts/ContractFormFields'
 import { toLocalDateStr } from '@/lib/houseContract'
-import { daysUntil, EXPIRY_WINDOW_DAYS, leaseToday, renewalStart, resolveLeases } from '@/lib/leaseRules'
+import {
+  daysUntil,
+  displayStatusFrom,
+  EXPIRY_WINDOW_DAYS,
+  leaseToday,
+  renewalStart,
+  resolveLeases,
+  type HouseDisplayStatus,
+  type LeaseState,
+} from '@/lib/leaseRules'
 import type { HouseImageItem } from '@/lib/houseImages'
 
 function toBadgeStatus(
-  houseStatus: 'AVAILABLE' | 'RENTED' | 'MAINTENANCE',
+  houseStatus: HouseDisplayStatus,
   opts: { isPorVencer: boolean; isVencido: boolean }
 ): MobileHouseDto['badgeStatus'] {
   if (opts.isVencido) return 'vencido'
   if (opts.isPorVencer) return 'por_vencer'
   if (houseStatus === 'AVAILABLE') return 'disponible'
+  if (houseStatus === 'RESERVED') return 'apartado'
   if (houseStatus === 'MAINTENANCE') return 'mantenimiento'
   return 'rentado'
 }
@@ -44,6 +54,9 @@ type HouseContract = {
   witness2Name: string
   status: 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED'
   terminatedOn: Date | null
+  terminationReason: string | null
+  reopenedAt: Date | null
+  signingDate: Date
   tenant: { fullName: string }
 }
 
@@ -90,16 +103,39 @@ export type MobileHouseFormDefaults = {
   images: HouseImageItem[]
 }
 
+/** One lease on the property page. Dates are YYYY-MM-DD. */
+export type HouseLease = {
+  id: string
+  tenant: string
+  state: LeaseState
+  /** Signed, but unlocked for a correction. */
+  reopened: boolean
+  signingDate: string
+  startDate: string
+  endDate: string
+  moveOut: string | null
+  moveOutReason: string | null
+  rent: number
+  defaults: ContractFormDefaults
+  /** Earlier PDFs, newest first. */
+  versions: { id: string; signedOn: string; reason: string | null }[]
+}
+
+/** What needs attention first, history last. */
+const STATE_ORDER: LeaseState[] = ['sinRenovar', 'vigente', 'borrador', 'proximo', 'terminado']
+
 export type MobileHouseDetailData = {
   house: MobileHouseDto
   formDefaults: MobileHouseFormDefaults
   contractDefaults: ContractFormDefaults | null
-  contractTenantName: string | null
+  leases: HouseLease[]
   /** First day a renewal can start (YYYY-MM-DD), after every lease already signed. */
   renewFrom: string | null
 }
 
-function toFormDefaults(house: HouseWithContract): MobileHouseFormDefaults {
+function toFormDefaults(
+  house: Omit<HouseWithContract, 'status'> & { status: HouseDisplayStatus }
+): MobileHouseFormDefaults {
   return {
     ownerId: house.ownerId,
     name: house.name,
@@ -142,7 +178,7 @@ function toContractDefaults(
 function withLeases(h: HouseWithContract, today: Date) {
   const leases = resolveLeases(h.contracts, h.status === 'RENTED', today)
   const status = leases.current ? 'RENTED' : h.status === 'RENTED' ? 'AVAILABLE' : h.status
-  return { ...h, status, leases } as const
+  return { ...h, status: displayStatusFrom(status, leases), leases }
 }
 
 function toMobileHouseDto(house: ReturnType<typeof withLeases>, today: Date): MobileHouseDto {
@@ -204,6 +240,9 @@ const houseInclude = {
       deadline: true,
       expirationDate: true,
       terminatedOn: true,
+      terminationReason: true,
+      reopenedAt: true,
+      signingDate: true,
       witnessName: true,
       witness2Name: true,
       status: true,
@@ -244,6 +283,13 @@ export async function getMobileHouseDetail(
   if (!found) return null
   const house = withLeases(found, today)
 
+  // PDFs replaced by a correction. Never loads the files themselves.
+  const documents = await prisma.contractDocument.findMany({
+    where: { contract: { houseId, userId }, reopenedAt: { not: null } },
+    select: { id: true, contractId: true, signedOn: true, reopenReason: true },
+    orderBy: { createdAt: 'desc' },
+  })
+
   const contract = house.leases.current
   const last = house.leases.upcoming.at(-1) ?? contract
 
@@ -251,7 +297,28 @@ export async function getMobileHouseDetail(
     house: toMobileHouseDto(house, today),
     formDefaults: toFormDefaults(house),
     contractDefaults: contract ? toContractDefaults(contract) : null,
-    contractTenantName: contract?.tenant.fullName ?? null,
+    leases: found.contracts
+      .map((c): HouseLease => ({
+        id: c.id,
+        tenant: c.tenant.fullName,
+        state: house.leases.stateOf(c.id),
+        reopened: c.reopenedAt !== null,
+        signingDate: toLocalDateStr(c.signingDate),
+        startDate: toLocalDateStr(c.startDate),
+        endDate: toLocalDateStr(c.expirationDate),
+        moveOut: c.terminatedOn ? toLocalDateStr(c.terminatedOn) : null,
+        moveOutReason: c.terminationReason,
+        rent: Number(c.rentPrice),
+        defaults: toContractDefaults(c),
+        versions: documents
+          .filter((d) => d.contractId === c.id)
+          .map((d) => ({ id: d.id, signedOn: toLocalDateStr(d.signedOn), reason: d.reopenReason })),
+      }))
+      .sort(
+        (a, b) =>
+          STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) ||
+          b.startDate.localeCompare(a.startDate)
+      ),
     renewFrom: last ? toLocalDateStr(renewalStart(last)) : null,
   }
 }

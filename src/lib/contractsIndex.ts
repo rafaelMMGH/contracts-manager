@@ -2,8 +2,8 @@ import { daysUntil, EXPIRY_WINDOW_DAYS, type LeaseState } from '@/lib/leaseRules
 import { getPortfolio } from '@/lib/portfolio'
 
 /** Same buckets as the home Vencimientos horizon, plus the full list. */
-export type ContractBand = 'expired' | 'd15' | 'd30' | 'd60' | 'orphan'
-export const CONTRACT_BANDS: ContractBand[] = ['expired', 'd15', 'd30', 'd60', 'orphan']
+export type ContractBand = 'expired' | 'd15' | 'd30' | 'd60' | 'draft' | 'orphan'
+export const CONTRACT_BANDS: ContractBand[] = ['expired', 'd15', 'd30', 'd60', 'draft', 'orphan']
 
 export type ContractRow = {
   id: string
@@ -16,6 +16,8 @@ export type ContractRow = {
   payDay: number
   start: Date
   expiration: Date
+  /** Move-out day, past or planned. */
+  moveOut: Date | null
   /** Days until expiration (negative once past). */
   days: number
   state: LeaseState
@@ -34,7 +36,8 @@ export async function getContractsIndex(userId: string) {
         const days = daysUntil(c.expirationDate, today)
         const state = h.leases.stateOf(c.id)
         let band: ContractRow['band'] = null
-        if (c.terminatedOn) band = null
+        if (state === 'borrador' || c.reopenedAt) band = 'draft'
+        else if (c.terminatedOn) band = null
         else if (state === 'sinRenovar') band = 'expired'
         // With a renewal lined up there is nothing to do.
         else if (state === 'vigente' && h.leases.upcoming.length === 0 && days <= EXPIRY_WINDOW_DAYS)
@@ -50,6 +53,7 @@ export async function getContractsIndex(userId: string) {
           payDay: c.startDateDay,
           start: c.startDate,
           expiration: c.expirationDate,
+          moveOut: c.terminatedOn,
           days,
           state,
           band,

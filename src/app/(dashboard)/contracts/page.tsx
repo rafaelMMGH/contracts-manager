@@ -10,8 +10,7 @@ import {
   type ContractBand,
   type ContractRow,
 } from '@/lib/contractsIndex'
-import { CONTRACT_STATE_LABEL } from '@/lib/contractStates'
-import type { LeaseState } from '@/lib/leaseRules'
+import { CONTRACT_STATE_LABEL, CONTRACT_STATE_STYLE } from '@/lib/contractStates'
 import OwnerFilter from './OwnerFilter'
 
 type View = 'todos' | 'historial'
@@ -21,16 +20,8 @@ const BAND_LABEL: Record<ContractBand, string> = {
   d15: '0–15 días',
   d30: '16–30 días',
   d60: '31–60 días',
+  draft: 'Falta firmar',
   orphan: 'Sin contrato',
-}
-
-/** Status chips (DESIGN.md › Web shell › status). */
-const STATE: Record<LeaseState, { label: string; chip: string; dot: string }> = {
-  vigente: { label: CONTRACT_STATE_LABEL.vigente, chip: 'bg-brand-50 text-brand-600', dot: 'bg-brand-500' },
-  borrador: { label: CONTRACT_STATE_LABEL.borrador, chip: 'border border-dashed border-border text-text-secondary', dot: 'bg-text-muted' },
-  proximo: { label: CONTRACT_STATE_LABEL.proximo, chip: 'bg-black/[0.045] text-text-primary', dot: 'bg-brand-500' },
-  sinRenovar: { label: CONTRACT_STATE_LABEL.sinRenovar, chip: 'bg-crit/10 text-crit', dot: 'bg-crit' },
-  terminado: { label: CONTRACT_STATE_LABEL.terminado, chip: 'bg-black/[0.045] text-text-secondary', dot: 'bg-text-muted' },
 }
 
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
@@ -38,6 +29,10 @@ const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
 const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 function dueText(r: ContractRow) {
+  if (r.moveOut)
+    return r.moveOut <= r.start
+      ? 'cancelado antes de empezar'
+      : `${r.state === 'terminado' ? 'salió' : 'sale'} ${date.format(r.moveOut)}`
   if (r.state === 'proximo' || r.state === 'borrador') return `inicia ${date.format(r.start)}`
   if (r.state === 'sinRenovar') return `hace ${Math.max(1, -r.days)} d`
   if (r.state !== 'vigente' || r.days > 60) return null
@@ -85,11 +80,11 @@ export default async function ContractsPage({
   const orphanRows = orphans.filter((h) => !owner || h.ownerId === owner)
   const current = byOwner.filter((r) => r.state !== 'terminado')
   const counts = Object.fromEntries(
-    CONTRACT_BANDS.map((b) => [b, b === 'orphan' ? orphanRows.length : current.filter((r) => r.band === b).length])
+    CONTRACT_BANDS.map((b) => [b, b === 'orphan' ? orphanRows.length : byOwner.filter((r) => r.band === b).length])
   ) as Record<ContractBand, number>
 
   let shown: ContractRow[]
-  if (band && band !== 'orphan') shown = current.filter((r) => r.band === band)
+  if (band && band !== 'orphan') shown = byOwner.filter((r) => r.band === band)
   else if (band === 'orphan') shown = []
   else if (view === 'historial') shown = byOwner.filter((r) => r.state === 'terminado').reverse()
   else
@@ -204,7 +199,7 @@ export default async function ContractsPage({
               </thead>
               <tbody className="divide-y divide-border">
                 {shown.map((r) => {
-                  const st = STATE[r.state]
+                  const st = CONTRACT_STATE_STYLE[r.state]
                   const due = dueText(r)
                   return (
                     <tr key={r.id} className="text-[13.5px] transition-colors hover:bg-black/[0.02]">
@@ -227,7 +222,7 @@ export default async function ContractsPage({
                       <td className="px-3 py-3">
                         <span className={cn('inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium', st.chip)}>
                           <span className={cn('size-1.5 rounded-full', st.dot)} aria-hidden />
-                          {st.label}
+                          {CONTRACT_STATE_LABEL[r.state]}
                         </span>
                       </td>
                       <td className="px-3 py-3">

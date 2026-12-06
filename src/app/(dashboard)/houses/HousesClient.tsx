@@ -44,6 +44,7 @@ interface House {
 
 const statusConfig: Record<string, { label: string; bg: string; text: string; border: string }> = {
   AVAILABLE:   { label: 'Disponible',    bg: '#ecfdf5', text: '#047857', border: '#a7f3d0' },
+  RESERVED:    { label: 'Apartado',      bg: '#ffffff', text: '#5c5c62', border: '#d4d4da' },
   RENTED:      { label: 'Rentado',       bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' },
   MAINTENANCE: { label: 'Mantenimiento', bg: '#fffbeb', text: 'rgb(var(--warn))', border: '#fde68a' },
 }
@@ -109,7 +110,7 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
         if (result.code === 'RENTED') {
           notify.error('No se puede eliminar: el inmueble está rentado')
         } else if (result.code === 'HAS_CONTRACTS') {
-          notify.error('No se puede eliminar: el inmueble tiene contratos en su historial')
+          notify.error('No se puede eliminar: el inmueble tiene contratos')
         } else {
           notify.saveError()
         }

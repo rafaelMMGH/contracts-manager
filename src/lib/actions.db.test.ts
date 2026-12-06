@@ -21,8 +21,6 @@ vi.mock('@vercel/blob', () => ({
 }))
 
 import {
-  cancelContract,
-  createContract,
   createDraft,
   deleteDraft,
   reopenContract,
@@ -30,9 +28,7 @@ import {
   signContract,
   terminateContract,
   undoTermination,
-  updateContract,
 } from '@/app/(dashboard)/contracts/actions'
-import { moveOutTenant, undoMoveOutTenant } from '@/app/(dashboard)/dashboard/attentionActions'
 import { createHouse, deleteHouse, updateHouse } from '@/app/(dashboard)/houses/actions'
 import { deleteOwner } from '@/app/(dashboard)/owners/actions'
 import { deleteTenant } from '@/app/(dashboard)/tenants/actions'
@@ -74,6 +70,20 @@ const lease = (houseId: string, tenantId: string, startDate = '2030-01-01', dead
     houseId, tenantId, startDate, deadline, startDateDay: '1',
     rentPrice: '5000', depositPrice: '5000', witnessName: 'A', witness2Name: 'B',
   })
+
+const todayStr = () => leaseToday().toISOString().slice(0, 10)
+
+/** The usual flows, as the screens run them. */
+async function createContract(fd: FormData) {
+  const draft = await createDraft(fd)
+  return draft.ok ? signContract(draft.id, todayStr()) : draft
+}
+async function updateContract(id: string, fd: FormData) {
+  await reopenContract(id, 'Corrección')
+  const saved = await saveLeaseTerms(id, fd)
+  return saved.ok ? signContract(id, todayStr()) : saved
+}
+const cancelContract = (id: string) => terminateContract(id, todayStr(), 'Cancelado')
 
 async function sign(...args: Parameters<typeof lease>) {
   const result = await createContract(lease(...args))
@@ -200,12 +210,12 @@ describe.skipIf(!url)('lease lifecycle (database)', () => {
     expect(await states()).toEqual({ [first]: 'terminado', [second]: 'sinRenovar' })
     expect(await houseStatus()).toBe('RENTED')
 
-    expect(await moveOutTenant(second)).toBe(true)
+    expect(await cancelContract(second)).toMatchObject({ ok: true })
     expect(await houseStatus()).toBe('AVAILABLE')
     expect(await getAttentionItems(me.userId)).toEqual([])
     expect((await getMobileHouses(me.userId))[0].houseStatus).toBe('AVAILABLE')
 
-    await undoMoveOutTenant(second)
+    await undoTermination(second)
     expect(await houseStatus()).toBe('RENTED')
     expect((await states())[second]).toBe('sinRenovar')
   })
@@ -221,7 +231,7 @@ describe.skipIf(!url)('lease lifecycle (database)', () => {
     const saves = await Promise.all([1, 2, 3].map(() => createContract(lease(me.houseId, me.tenantId, day(0)))))
     expect(saves.filter((r) => r.ok)).toHaveLength(1)
     expect(saves.find((r) => !r.ok)).toMatchObject({ error: expect.stringContaining('se cruzan') })
-    expect(await prisma.contract.count({ where: { houseId: me.houseId } })).toBe(1)
+    expect(await prisma.contract.count({ where: { houseId: me.houseId, status: 'ACTIVE' } })).toBe(1)
   })
 
   it('keeps the printed end date of older leases unless their term changes', async () => {
@@ -265,6 +275,8 @@ describe.skipIf(!url)('drafts, signing and stored PDFs (database)', () => {
   it('counts a draft for nothing until it is signed', async () => {
     const id = await draft()
     expect(await houseStatus()).toBe('AVAILABLE')
+    expect((await getMobileHouses(me.userId))[0].houseStatus).toBe('RESERVED')
+    expect((await getAttentionItems(me.userId)).map((i) => i.kind)).toEqual(['draft'])
     expect((await getDesktopKpis(me.userId))[0].value).toBe('$0')
     expect(await docs(id)).toHaveLength(0)
 

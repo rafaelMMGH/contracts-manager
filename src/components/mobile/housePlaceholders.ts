@@ -2,6 +2,7 @@ export type PropertyTypeKey = 'RESIDENTIAL' | 'COMMERCIAL'
 
 export type MobileBadgeStatus =
   | 'disponible'
+  | 'apartado'
   | 'rentado'
   | 'por_vencer'
   | 'vencido'
@@ -10,15 +11,6 @@ export type MobileBadgeStatus =
 export const PROPERTY_TYPE_LABELS: Record<PropertyTypeKey, string> = {
   RESIDENTIAL: 'Residencial',
   COMMERCIAL: 'Comercial',
-}
-
-export const HOUSE_STATUS_LABELS: Record<
-  'AVAILABLE' | 'RENTED' | 'MAINTENANCE',
-  string
-> = {
-  AVAILABLE: 'Disponible',
-  RENTED: 'Rentado',
-  MAINTENANCE: 'Mantenimiento',
 }
 
 /** Deterministic placeholder photo from house id → /mobile-mock/house-1…5.jpg */

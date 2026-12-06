@@ -1,6 +1,7 @@
 import { toLocalDateStr } from '@/lib/houseContract'
 import { daysUntil, EXPIRY_WINDOW_DAYS, renewalStart } from '@/lib/leaseRules'
 import { getPortfolio } from '@/lib/portfolio'
+import type { LeaseAction, LeaseTarget } from '@/components/leases/LeaseActionSheet'
 import type { ContractFormDefaults } from '@/app/(dashboard)/contracts/ContractFormFields'
 
 export type AttentionAction =
@@ -8,8 +9,8 @@ export type AttentionAction =
   | { type: 'markAvailable'; houseId: string }
   /** Opens the contract sheet in place; `href` is the house-page fallback. */
   | { type: 'sheet'; mode: ContractSheetMode; href: string }
-  /** Tenant moved out: close the lapsed lease and free the house. */
-  | { type: 'moveOut'; contractId: string; houseId: string }
+  /** Opens the sign / end / delete sheet for this lease. */
+  | { type: 'lease'; action: LeaseAction }
 
 export type ContractSheetMode = 'renew' | 'edit' | 'create'
 
@@ -17,6 +18,7 @@ export type ContractSheetMode = 'renew' | 'edit' | 'create'
 export type AttentionContract = {
   houseId: string
   houseLabel: string
+  houseState: string
   tenantName: string | null
   contractId: string | null
   /** Current terms (Editar). */
@@ -31,7 +33,7 @@ export type AttentionCommand = AttentionAction & { label: string }
 export type AttentionSeverity = 'crit' | 'warn' | 'notice'
 
 /** 60-day horizon buckets shown above the queue. */
-export type AttentionBand = 'expired' | 'd15' | 'd30' | 'd60'
+export type AttentionBand = 'expired' | 'd15' | 'd30' | 'd60' | 'draft'
 
 export type AttentionItem = {
   /**
@@ -39,11 +41,11 @@ export type AttentionItem = {
    * so a snoozed row comes back early if its situation changes.
    */
   key: string
-  kind: 'expired' | 'expiring' | 'orphan'
+  kind: 'expired' | 'expiring' | 'draft' | 'orphan'
   severity: AttentionSeverity
   /** Horizon bucket; null for houses without a contract. */
   band: AttentionBand | null
-  /** Days until expiration (negative once past); null for houses without a contract. */
+  /** Days until expiration (negative once past); null for drafts and houses without a contract. */
   days: number | null
   /** Who the row is about, for accessible button names ("Posponer … de Ana López"). */
   subject: string
@@ -63,6 +65,8 @@ const money = new Intl.NumberFormat('es-MX', {
   maximumFractionDigits: 0,
 })
 
+const shortDate = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
 function bandFor(days: number): AttentionBand {
   if (days < 0) return 'expired'
   if (days <= 15) return 'd15'
@@ -77,7 +81,6 @@ function severityFor(band: AttentionBand): AttentionSeverity {
 /** Deep links into the house detail, which owns contract editing (see MobileHouseDetail). */
 /** Renovar creates a new contract on the same terms; the old one stays as history. */
 export const renewHref = (houseId: string) => `/houses/${houseId}?contrato=renovar`
-export const editHref = (houseId: string) => `/houses/${houseId}?contrato=editar`
 export const newContractHref = (houseId: string) => `/houses/${houseId}?contrato=nuevo`
 export const contractPdfHref = (contractId: string) => `/contracts/${contractId}/pdf`
 
@@ -85,7 +88,8 @@ export const contractPdfHref = (contractId: string) => `/contracts/${contractId}
  * Web home "Vencimientos" queue, most urgent first:
  * 1. Sin renovar: ended leases whose tenant is still there
  * 2. Leases ending within 60 days without a renewal, soonest first
- * 3. Houses marked rented with no current lease
+ * 3. Falta firmar: drafts and leases being corrected
+ * 4. Houses marked rented with no current lease
  */
 export async function getAttentionItems(userId: string): Promise<AttentionItem[]> {
   const { today, houses } = await getPortfolio(userId)
@@ -96,7 +100,8 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
   for (const h of houses) {
     const { current: c, state, upcoming } = h.leases
     // A planned move-out leaves nothing to renew.
-    if (!c || state === 'proximo' || c.terminatedOn) continue
+    // One being corrected is in Falta firmar.
+    if (!c || state === 'proximo' || c.terminatedOn || c.reopenedAt) continue
     const days = daysUntil(c.expirationDate, today)
     const isPast = state === 'sinRenovar'
     if (!isPast && (upcoming.length > 0 || days > EXPIRY_WINDOW_DAYS)) continue
@@ -105,10 +110,15 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
     const place = h.label
     const stamp = c.expirationDate.toISOString()
     const tenant = c.tenant.fullName
-    const meta = `${place} · ${h.owner.name} · ${money.format(Number(c.rentPrice))}/mes`
-    const renew: AttentionCommand = { type: 'sheet', mode: 'renew', href: renewHref(h.id), label: 'Renovar' }
+    const hasDraft = h.leases.drafts.length > 0
+    const meta = `${place} · ${h.owner.name} · ${money.format(Number(c.rentPrice))}/mes${hasDraft ? ' · hay un borrador sin firmar' : ''}`
+    // With a draft waiting, "Renovar" would only create a second one.
+    const renew: AttentionCommand = hasDraft
+      ? { type: 'link', href: `/houses/${h.id}`, label: 'Ver borrador' }
+      : { type: 'sheet', mode: 'renew', href: renewHref(h.id), label: 'Renovar' }
+    const target: LeaseTarget = { id: c.id, tenant, house: place, startDate: toLocalDateStr(c.startDate) }
+    const correct: AttentionCommand = { type: 'lease', action: { kind: 'reopen', lease: target }, label: 'Corregir contrato' }
     const pdf: AttentionCommand = { type: 'link', href: contractPdfHref(c.id), label: 'Ver contrato PDF' }
-    const edit: AttentionCommand = { type: 'sheet', mode: 'edit', href: editHref(h.id), label: 'Editar contrato' }
     const terms: ContractFormDefaults = {
       tenantId: c.tenantId,
       rentPrice: Number(c.rentPrice),
@@ -122,9 +132,10 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
     const contract: AttentionContract = {
       houseId: h.id,
       houseLabel: place,
+      houseState: h.state,
       tenantName: tenant,
       contractId: c.id,
-      edit: { ...terms, endDate: toLocalDateStr(c.expirationDate) },
+      edit: null,
       renew: { ...terms, startDate: toLocalDateStr(renewalStart(c)) },
     }
 
@@ -143,9 +154,9 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
         meta,
         primary: renew,
         more: [
-          edit,
-          { type: 'moveOut', contractId: c.id, houseId: h.id, label: 'El inquilino se fue: liberar inmueble' },
+          correct,
           pdf,
+          { type: 'lease', action: { kind: 'terminate', lease: target }, label: 'El inquilino se fue: terminar contrato' },
         ],
         contract,
       })
@@ -161,11 +172,70 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
         due: days <= 0 ? 'vence hoy' : days === 1 ? 'vence mañana' : `vence en ${days} días`,
         meta,
         primary: renew,
-        more: [edit, pdf],
+        more: [
+          correct,
+          pdf,
+          { type: 'lease', action: { kind: 'terminate', lease: target }, label: 'Terminar contrato' },
+        ],
         contract,
       })
     }
   }
+
+  const drafts = houses.flatMap((h) =>
+    h.contracts
+      .filter((c) => c.status === 'DRAFT' || c.reopenedAt)
+      .map((c): AttentionItem => {
+        const tenant = c.tenant.fullName
+        const draft = c.status === 'DRAFT'
+        const lease: LeaseTarget = {
+          id: c.id,
+          tenant,
+          house: h.label,
+          startDate: toLocalDateStr(c.startDate),
+          reopenedSigningDate: draft ? null : toLocalDateStr(c.signingDate),
+        }
+        return {
+          key: `draft:${c.id}:${c.reopenedAt?.toISOString() ?? ''}`,
+          kind: 'draft',
+          // The tenant may already be living there without a signed lease.
+          severity: c.startDate <= today ? 'warn' : 'notice',
+          band: 'draft',
+          days: null,
+          subject: tenant,
+          title: draft ? `Falta firmar el contrato de ${tenant}` : `Falta volver a firmar el contrato de ${tenant}`,
+          due: 'falta firmar',
+          meta: `${h.label} · empieza ${shortDate.format(c.startDate)} · ${money.format(Number(c.rentPrice))}/mes`,
+          primary: { type: 'lease', action: { kind: 'sign', lease }, label: 'Marcar como firmado' },
+          more: [
+            { type: 'sheet', mode: 'edit', href: `/houses/${h.id}`, label: 'Editar datos' },
+            { type: 'link', href: contractPdfHref(c.id), label: 'Ver PDF para imprimir' },
+            ...(draft
+              ? [{ type: 'lease', action: { kind: 'delete', lease }, label: 'Eliminar borrador' } as AttentionCommand]
+              : []),
+          ],
+          contract: {
+            houseId: h.id,
+            houseLabel: h.label,
+            houseState: h.state,
+            tenantName: tenant,
+            contractId: c.id,
+            edit: {
+              tenantId: c.tenantId,
+              rentPrice: Number(c.rentPrice),
+              depositPrice: Number(c.depositPrice),
+              startDate: toLocalDateStr(c.startDate),
+              startDateDay: c.startDateDay,
+              deadline: c.deadline,
+              witnessName: c.witnessName,
+              witness2Name: c.witness2Name,
+              endDate: toLocalDateStr(c.expirationDate),
+            },
+            renew: null,
+          },
+        }
+      })
+  )
 
   const orphans: AttentionItem[] = houses
     .filter((h) => h.status === 'RENTED' && !h.leases.current)
@@ -184,6 +254,7 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
       contract: {
         houseId: h.id,
         houseLabel: h.label,
+        houseState: h.state,
         tenantName: null,
         contractId: null,
         edit: null,
@@ -194,5 +265,5 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
   // Most overdue first, then the ones ending soonest.
   expired.sort((a, b) => (a.days ?? 0) - (b.days ?? 0))
   expiring.sort((a, b) => (a.days ?? 0) - (b.days ?? 0))
-  return [...expired, ...expiring, ...orphans]
+  return [...expired, ...expiring, ...drafts, ...orphans]
 }

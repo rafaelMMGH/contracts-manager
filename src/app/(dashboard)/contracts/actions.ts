@@ -321,34 +321,3 @@ export async function deleteDraft(id: string): Promise<SaveContractResult> {
     return { id, houseIds: [lease.houseId] }
   })
 }
-
-/* ── For the current screens, until they get drafts and signing (step 4) ──── */
-
-/** Creates a lease and signs it today. */
-export async function createContract(formData: FormData): Promise<SaveContractResult> {
-  const { userId, data, error } = await readLease(formData)
-  if (!data) return { ok: false, error }
-  return change(async (tx) => {
-    const { id } = await insertDraft(tx, userId, data)
-    await sign(tx, userId, id, leaseToday())
-    return { id, houseIds: [data.houseId] }
-  })
-}
-
-/** Saves changes; a signed lease is reopened and signed again in one go. */
-export async function updateContract(id: string, formData: FormData): Promise<SaveContractResult> {
-  const { userId, data, error } = await readLease(formData)
-  if (!data) return { ok: false, error }
-  return change(async (tx) => {
-    const lease = await lockLease(tx, id, userId, data.houseId)
-    const signed = lease.status !== 'DRAFT'
-    if (signed && !lease.reopenedAt) await reopen(tx, userId, id, 'Edición del contrato')
-    const houseIds = await saveTerms(tx, userId, id, data)
-    if (signed) await sign(tx, userId, id, lease.signingDate)
-    return { id, houseIds }
-  })
-}
-
-export async function cancelContract(id: string): Promise<SaveContractResult> {
-  return terminateContract(id, leaseToday().toISOString().slice(0, 10), 'Contrato cancelado')
-}

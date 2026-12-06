@@ -629,6 +629,7 @@ function PropertyCard({
 
 const STATUS_DOT: Record<MobileBadgeStatus, string> = {
   disponible: 'bg-emerald-500',
+  apartado: 'bg-slate-500',
   rentado: 'bg-amber-400',
   por_vencer: 'bg-rose-500',
   vencido: 'bg-rose-700',
@@ -637,6 +638,7 @@ const STATUS_DOT: Record<MobileBadgeStatus, string> = {
 
 const STATUS_PILL_LABEL: Record<MobileBadgeStatus, string> = {
   disponible: 'Disponible',
+  apartado: 'Apartado',
   rentado: 'Rentado',
   por_vencer: 'Por vencer',
   vencido: CONTRACT_STATE_LABEL.sinRenovar,

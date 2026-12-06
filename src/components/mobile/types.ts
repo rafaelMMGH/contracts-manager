@@ -1,3 +1,5 @@
+import type { HouseDisplayStatus } from '@/lib/leaseRules'
+
 export type MobileHouseDto = {
   id: string
   /** Nombre del inmueble when set; otherwise street fallback via `houseTitle`. */
@@ -7,10 +9,10 @@ export type MobileHouseDto = {
   address: string
   city: string
   propertyType: 'RESIDENTIAL' | 'COMMERCIAL'
-  /** Raw DB house status */
-  houseStatus: 'AVAILABLE' | 'RENTED' | 'MAINTENANCE'
+  /** Apartado (RESERVED) = free, with an unsigned lease. */
+  houseStatus: HouseDisplayStatus
   /** Display badge (por_vencer / vencido overlay Rentado) */
-  badgeStatus: 'disponible' | 'rentado' | 'por_vencer' | 'vencido' | 'mantenimiento'
+  badgeStatus: 'disponible' | 'apartado' | 'rentado' | 'por_vencer' | 'vencido' | 'mantenimiento'
   rentMxn: number | null
   image: string
   /** Gallery for detail carousel (includes `image` as first slide) */

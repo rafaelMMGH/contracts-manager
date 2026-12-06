@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useMemo, useState, useSyncExternalStore, useTransition } from 'react'
 import { toast } from 'sonner'
-import { BellOff, DoorOpen, FileText, FileWarning, Home, MoreHorizontal, Pencil, RefreshCw } from 'lucide-react'
+import { BellOff, DoorOpen, FileText, FileSignature, FileWarning, Home, MoreHorizontal, Pencil, PenLine, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import type { LeaseAction } from '@/components/leases/LeaseActionSheet'
 import Roll from './Roll'
 import type {
   AttentionBand,
@@ -16,9 +17,7 @@ import type {
 } from '@/lib/attentionQueue'
 import {
   markHouseAvailable,
-  moveOutTenant,
   undoMarkHouseAvailable,
-  undoMoveOutTenant,
 } from '@/app/(dashboard)/dashboard/attentionActions'
 import {
   DropdownMenu,
@@ -27,14 +26,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 
 /** Rows shown before "Mostrar N más", so a long queue can't push everything else down. */
 const MAX_ROWS = 4
@@ -122,7 +113,7 @@ const SEVERITY: Record<AttentionSeverity, { badge: string; count: string }> = {
   notice: { badge: 'bg-black/[0.045] text-text-secondary', count: 'text-text-primary' },
 }
 
-/** Horizon buckets plus houses rented without a contract, so every row is counted somewhere. */
+/** Horizon buckets, unsigned leases and houses rented without a contract, so every row is counted somewhere. */
 export type QueueFilter = AttentionBand | 'orphan'
 
 const bandOf = (i: AttentionItem): QueueFilter => i.band ?? 'orphan'
@@ -132,6 +123,7 @@ const BANDS: { id: QueueFilter; label: string; severity: AttentionSeverity }[] =
   { id: 'd15', label: '0–15 días', severity: 'crit' },
   { id: 'd30', label: '16–30 días', severity: 'warn' },
   { id: 'd60', label: '31–60 días', severity: 'notice' },
+  { id: 'draft', label: 'Falta firmar', severity: 'notice' },
   { id: 'orphan', label: 'Sin contrato', severity: 'notice' },
 ]
 
@@ -141,12 +133,13 @@ function DueBadge({ item, ping = false }: { item: AttentionItem; ping?: boolean 
   let top: string
   let bottom: string | null
   if (days === null) {
+    const Icon = item.kind === 'draft' ? FileSignature : FileWarning
     return (
       <span
-        className={cn('flex size-12 shrink-0 items-center justify-center rounded-[10px]', SEVERITY.notice.badge)}
+        className={cn('flex size-12 shrink-0 items-center justify-center rounded-[10px]', SEVERITY[item.kind === 'draft' ? item.severity : 'notice'].badge)}
         aria-hidden
       >
-        <FileWarning className="size-[18px]" strokeWidth={1.9} />
+        <Icon className="size-[18px]" strokeWidth={1.9} />
       </span>
     )
   }
@@ -184,10 +177,15 @@ const iconBtn =
 
 function commandIcon(cmd: AttentionCommand) {
   if (cmd.type === 'markAvailable') return Home
-  if (cmd.type === 'moveOut') return DoorOpen
+  if (cmd.type === 'lease')
+    return { terminate: DoorOpen, undo: RotateCcw, delete: Trash2, reopen: PenLine, sign: FileSignature }[cmd.action.kind]
   if (cmd.type === 'sheet') return cmd.mode === 'edit' ? Pencil : RefreshCw
   return FileText
 }
+
+/** Ends or deletes a lease: shown last, in red. */
+const isDestructive = (cmd: AttentionCommand) =>
+  cmd.type === 'lease' && (cmd.action.kind === 'terminate' || cmd.action.kind === 'delete')
 
 export type OpenSheet = (item: AttentionItem, mode: ContractSheetMode) => void
 
@@ -198,6 +196,7 @@ function AttentionRow({
   onSnooze,
   onUnsnooze,
   onOpenSheet,
+  onLeaseAction,
 }: {
   item: AttentionItem
   /** Position in the list, for the entrance stagger. */
@@ -206,11 +205,10 @@ function AttentionRow({
   onSnooze: (key: string) => void
   onUnsnooze: (key: string) => void
   onOpenSheet: OpenSheet
+  onLeaseAction: (action: LeaseAction) => void
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  /** Move-out cancels a contract: it asks first, then still offers Deshacer. */
-  const [confirmMoveOut, setConfirmMoveOut] = useState<AttentionCommand | null>(null)
 
   /** Runs a status change, then offers "Deshacer" in the toast. */
   const mutate = (cmd: AttentionCommand) =>
@@ -226,27 +224,13 @@ function AttentionRow({
               },
             })
         }
-        if (cmd.type === 'moveOut') {
-          const changed = await moveOutTenant(cmd.contractId)
-          if (changed)
-            toast.success(`${item.contract.houseLabel} liberado; el contrato de ${item.subject} quedó cancelado`, {
-              action: {
-                label: 'Deshacer',
-                onClick: () =>
-                  void undoMoveOutTenant(cmd.contractId).then((result) => {
-                    if (!result.ok) toast.error(result.error)
-                    router.refresh()
-                  }),
-              },
-            })
-        }
       } catch {
         toast.error(`No se pudo actualizar ${item.subject}. Revisa tu conexión e intenta de nuevo.`)
       }
     })
 
   const run = (cmd: AttentionCommand) => {
-    if (cmd.type === 'moveOut') setConfirmMoveOut(cmd)
+    if (cmd.type === 'lease') onLeaseAction(cmd.action)
     else if (cmd.type === 'link') router.push(cmd.href)
     else if (cmd.type === 'sheet') onOpenSheet(item, cmd.mode)
     else mutate(cmd)
@@ -302,7 +286,7 @@ function AttentionRow({
           <MoreHorizontal className="size-4" strokeWidth={2} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[220px]">
-          {item.more.filter((cmd) => cmd.type !== 'moveOut').map((cmd) => {
+          {item.more.filter((cmd) => !isDestructive(cmd)).map((cmd) => {
             const Icon = commandIcon(cmd)
             return (
               <DropdownMenuItem
@@ -321,8 +305,10 @@ function AttentionRow({
             Posponer {SNOOZE_DAYS} días
           </DropdownMenuItem>
           {item.more
-            .filter((cmd) => cmd.type === 'moveOut')
-            .map((cmd) => (
+            .filter(isDestructive)
+            .map((cmd) => {
+              const Icon = commandIcon(cmd)
+              return (
               <div key={cmd.label}>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -330,53 +316,14 @@ function AttentionRow({
                   onClick={() => run(cmd)}
                   className="min-h-9 py-2 text-[13.5px]"
                 >
-                  <DoorOpen className="size-4" />
+                  <Icon className="size-4" />
                   {cmd.label}
                 </DropdownMenuItem>
               </div>
-            ))}
+              )
+            })}
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <AlertDialog
-        open={confirmMoveOut !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmMoveOut(null)
-        }}
-      >
-        <AlertDialogContent className="max-w-[420px] gap-5 p-5">
-          <AlertDialogHeader className="text-left">
-            <AlertDialogTitle className="text-[15px] font-semibold text-text-primary">
-              ¿{item.subject} ya dejó {item.contract.houseLabel}?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-[13.5px] leading-relaxed text-text-secondary">
-              Se cancela su contrato y {item.contract.houseLabel} pasa a Disponible. El contrato
-              queda como Terminado en el historial, y puedes deshacerlo justo después.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-row justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setConfirmMoveOut(null)}
-              className="h-9 rounded-lg px-3 text-[13px] font-medium text-text-secondary transition-colors hover:bg-black/[0.05] hover:text-text-primary"
-            >
-              No, mantener
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const cmd = confirmMoveOut
-                setConfirmMoveOut(null)
-                if (cmd) mutate(cmd)
-              }}
-              className="h-9 rounded-lg bg-crit px-3 text-[13px] font-medium text-white transition-colors hover:bg-[#991B1B]"
-            >
-              Cancelar contrato y liberar
-            </button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </li>
   )
 }
@@ -392,7 +339,7 @@ function Horizon({
   onFilter: (band: QueueFilter | null) => void
 }) {
   const counts = useMemo(() => {
-    const c: Record<QueueFilter, number> = { expired: 0, d15: 0, d30: 0, d60: 0, orphan: 0 }
+    const c: Record<QueueFilter, number> = { expired: 0, d15: 0, d30: 0, d60: 0, draft: 0, orphan: 0 }
     for (const i of items) c[bandOf(i)] += 1
     return c
   }, [items])
@@ -401,13 +348,13 @@ function Horizon({
     <div
       role="group"
       aria-label="Filtrar vencimientos"
-      className="relative mx-4 grid grid-cols-5 overflow-x-auto rounded-[10px] bg-black/[0.03]"
+      className="relative mx-4 grid grid-cols-6 overflow-x-auto rounded-[10px] bg-black/[0.03]"
     >
       {/* One white card slides to the selected band instead of each band repainting. */}
       <span
         aria-hidden
         className={cn(
-          'band-indicator pointer-events-none absolute inset-y-0 left-0 w-1/5 rounded-[10px] bg-white shadow-[inset_0_0_0_1px_rgb(var(--line)),0_1px_2px_rgb(0_0_0/0.04)]',
+          'band-indicator pointer-events-none absolute inset-y-0 left-0 w-1/6 rounded-[10px] bg-white shadow-[inset_0_0_0_1px_rgb(var(--line)),0_1px_2px_rgb(0_0_0/0.04)]',
           filter === null && 'opacity-0'
         )}
         style={{ transform: `translateX(${Math.max(0, BANDS.findIndex((b) => b.id === filter)) * 100}%)` }}
@@ -459,12 +406,14 @@ export default function AttentionPanel({
   onSnooze,
   onUnsnooze,
   onOpenSheet,
+  onLeaseAction,
 }: {
   visible: AttentionItem[]
   snoozed: AttentionItem[]
   onSnooze: (key: string) => void
   onUnsnooze: (key: string) => void
   onOpenSheet: OpenSheet
+  onLeaseAction: (action: LeaseAction) => void
 }) {
   const [expanded, setExpanded] = useState(false)
   const [showSnoozed, setShowSnoozed] = useState(false)
@@ -530,6 +479,7 @@ export default function AttentionPanel({
               onSnooze={onSnooze}
               onUnsnooze={onUnsnooze}
               onOpenSheet={onOpenSheet}
+              onLeaseAction={onLeaseAction}
             />
           ))}
         </ul>

@@ -332,8 +332,8 @@ export default function HouseFormFields({
               required
               hint={
                 hasContract
-                  ? 'Lo define el contrato (Rentado). Cancela el contrato para cambiarlo.'
-                  : 'Disponible o Mantenimiento. Rentado lo asigna el sistema al crear un contrato.'
+                  ? 'Lo define el contrato (Rentado). Termina el contrato para cambiarlo.'
+                  : 'Disponible o Mantenimiento. Rentado lo asigna el sistema al firmar un contrato.'
               }
             >
               {hasContract ? (

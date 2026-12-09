@@ -1,4 +1,6 @@
 import { toLocalDateStr } from '@/lib/houseContract'
+import { blockingLease, draftsReplacedBy } from '@/lib/leaseRules'
+import { leaseTermLabel } from '@/lib/contractStates'
 import { daysUntil, EXPIRY_WINDOW_DAYS, renewalStart } from '@/lib/leaseRules'
 import { getPortfolio } from '@/lib/portfolio'
 import type { LeaseAction, LeaseTarget } from '@/components/leases/LeaseActionSheet'
@@ -6,6 +8,8 @@ import type { ContractFormDefaults } from '@/app/(dashboard)/contracts/ContractF
 
 export type AttentionAction =
   | { type: 'link'; href: string }
+  /** Opens the contract PDF in a new tab. */
+  | { type: 'pdf'; contractId: string }
   | { type: 'markAvailable'; houseId: string }
   /** Opens the contract sheet in place; `href` is the house-page fallback. */
   | { type: 'sheet'; mode: ContractSheetMode; href: string }
@@ -82,7 +86,6 @@ function severityFor(band: AttentionBand): AttentionSeverity {
 /** Renovar creates a new contract on the same terms; the old one stays as history. */
 export const renewHref = (houseId: string) => `/houses/${houseId}?contrato=renovar`
 export const newContractHref = (houseId: string) => `/houses/${houseId}?contrato=nuevo`
-export const contractPdfHref = (contractId: string) => `/contracts/${contractId}/pdf`
 
 /**
  * Web home "Vencimientos" queue, most urgent first:
@@ -110,7 +113,8 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
     const place = h.label
     const stamp = c.expirationDate.toISOString()
     const tenant = c.tenant.fullName
-    const hasDraft = h.leases.drafts.length > 0
+    // A draft that clashes with a signed lease is no renewal.
+    const hasDraft = h.leases.drafts.some((d) => !blockingLease(d, h.contracts))
     const meta = `${place} · ${h.owner.name} · ${money.format(Number(c.rentPrice))}/mes${hasDraft ? ' · hay un borrador sin firmar' : ''}`
     // With a draft waiting, "Renovar" would only create a second one.
     const renew: AttentionCommand = hasDraft
@@ -118,7 +122,7 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
       : { type: 'sheet', mode: 'renew', href: renewHref(h.id), label: 'Renovar' }
     const target: LeaseTarget = { id: c.id, tenant, house: place, startDate: toLocalDateStr(c.startDate) }
     const correct: AttentionCommand = { type: 'lease', action: { kind: 'reopen', lease: target }, label: 'Corregir contrato' }
-    const pdf: AttentionCommand = { type: 'link', href: contractPdfHref(c.id), label: 'Ver contrato PDF' }
+    const pdf: AttentionCommand = { type: 'pdf', contractId: c.id, label: 'Ver contrato PDF' }
     const terms: ContractFormDefaults = {
       tenantId: c.tenantId,
       rentPrice: Number(c.rentPrice),
@@ -188,32 +192,42 @@ export async function getAttentionItems(userId: string): Promise<AttentionItem[]
       .map((c): AttentionItem => {
         const tenant = c.tenant.fullName
         const draft = c.status === 'DRAFT'
+        const blocker = draft ? blockingLease(c, h.contracts) : undefined
         const lease: LeaseTarget = {
           id: c.id,
           tenant,
           house: h.label,
           startDate: toLocalDateStr(c.startDate),
           reopenedSigningDate: draft ? null : toLocalDateStr(c.signingDate),
+          replaces: draftsReplacedBy(c, h.contracts).map((d) => ({
+            id: d.id,
+            label: leaseTermLabel(d.tenant.fullName, d.startDate, d.expirationDate),
+          })),
         }
+        const edit: AttentionCommand = { type: 'sheet', mode: 'edit', href: `/houses/${h.id}`, label: 'Editar datos' }
+        const remove: AttentionCommand = { type: 'lease', action: { kind: 'delete', lease }, label: 'Eliminar borrador' }
         return {
           key: `draft:${c.id}:${c.reopenedAt?.toISOString() ?? ''}`,
           kind: 'draft',
           // The tenant may already be living there without a signed lease.
-          severity: c.startDate <= today ? 'warn' : 'notice',
+          severity: !blocker && c.startDate <= today ? 'warn' : 'notice',
           band: 'draft',
           days: null,
           subject: tenant,
-          title: draft ? `Falta firmar el contrato de ${tenant}` : `Falta volver a firmar el contrato de ${tenant}`,
-          due: 'falta firmar',
-          meta: `${h.label} · empieza ${shortDate.format(c.startDate)} · ${money.format(Number(c.rentPrice))}/mes`,
-          primary: { type: 'lease', action: { kind: 'sign', lease }, label: 'Marcar como firmado' },
-          more: [
-            { type: 'sheet', mode: 'edit', href: `/houses/${h.id}`, label: 'Editar datos' },
-            { type: 'link', href: contractPdfHref(c.id), label: 'Ver PDF para imprimir' },
-            ...(draft
-              ? [{ type: 'lease', action: { kind: 'delete', lease }, label: 'Eliminar borrador' } as AttentionCommand]
-              : []),
-          ],
+          title: blocker
+            ? `El borrador de ${tenant} ya no se puede firmar`
+            : draft
+              ? `Falta firmar el contrato de ${tenant}`
+              : `Falta volver a firmar el contrato de ${tenant}`,
+          due: blocker ? 'se cruza' : 'falta firmar',
+          meta: blocker
+            ? `${h.label} · se cruza con el contrato firmado de ${blocker.tenant.fullName}`
+            : `${h.label} · empieza ${shortDate.format(c.startDate)} · ${money.format(Number(c.rentPrice))}/mes`,
+          // Signing would only fail: delete it, or change its dates.
+          primary: blocker ? remove : { type: 'lease', action: { kind: 'sign', lease }, label: 'Marcar como firmado' },
+          more: blocker
+            ? [edit, { type: 'pdf', contractId: c.id, label: 'Ver PDF' }]
+            : [edit, { type: 'pdf', contractId: c.id, label: 'Ver PDF para imprimir' }, ...(draft ? [remove] : [])],
           contract: {
             houseId: h.id,
             houseLabel: h.label,

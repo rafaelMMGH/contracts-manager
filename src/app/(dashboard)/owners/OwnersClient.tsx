@@ -1,5 +1,6 @@
 'use client'
 
+import { firstLetter } from '@/lib/tableGroups'
 import {
   useCallback,
   useEffect,
@@ -10,7 +11,6 @@ import {
 } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  Building2,
   List,
   Mail,
   Pencil,
@@ -20,14 +20,14 @@ import {
   UserRound,
   UserStar,
 } from 'lucide-react'
-import PageHeader from '@/components/PageHeader'
-import PhoneInput from '@/components/PhoneInput'
+import TablePage, { controlClass, TableIdentity } from '@/components/desktop/TablePage'
 import SlideSheet from '@/components/SlideSheet'
 import { useRegisterMobileCreate } from '@/components/mobile/MobileCreateContext'
 import { formatPhoneXxxXxxXxxx } from '@/lib/phone'
 import { notify } from '@/lib/toast'
-import { cn } from '@/lib/utils'
+import { cn, initials } from '@/lib/utils'
 import { deleteOwner, createOwner, updateOwner } from './actions'
+import OwnerFormFields from './OwnerFormFields'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,42 +48,10 @@ interface Owner {
   _count: { houses: number }
 }
 
-function FormField({
-  label,
-  required,
-  hint,
-  children,
-}: {
-  label: string
-  required?: boolean
-  hint?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="space-y-1">
-      <label className="block text-[11px] font-medium tracking-wide text-[#64748b]">
-        {label}
-        {required && <span className="ml-0.5 text-brand-500">*</span>}
-      </label>
-      {children}
-      {hint && <p className="text-[10px] text-[#94a3b8]">{hint}</p>}
-    </div>
-  )
-}
-
-const f = 'field-input'
-
 const SWIPE_REVEAL = 88
 const SWIPE_OPEN_THRESHOLD = 44
 const LONG_PRESS_MS = 480
 const MOVE_CANCEL_PX = 10
-
-function ownerInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
-}
 
 function housesLabel(count: number) {
   return count === 1 ? '1 inmueble' : `${count} inmuebles`
@@ -265,7 +233,7 @@ function OwnerMobileCard({
           className="flex size-[5.25rem] shrink-0 items-center justify-center rounded-[22px] glass-orb text-[22px] font-semibold tracking-tight md:bg-brand-700 md:text-white"
           aria-hidden
         >
-          {ownerInitials(owner.name)}
+          {initials(owner.name)}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
@@ -312,6 +280,7 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
   const [editing, setEditing] = useState<Owner | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [tab, setTab] = useState('all')
   const deletingOwner = owners.find((o) => o.id === deletingId)
 
   function openCreate() {
@@ -329,13 +298,16 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
 
   useRegisterMobileCreate('Nuevo propietario', UserRound, openCreate)
 
-  // The home search's "Nuevo propietario" action lands here with ?nuevo=1.
+  // The home search's "Nuevo propietario" action lands here with ?nuevo=1; links to one person, with ?editar=<id>.
   const searchParams = useSearchParams()
   useEffect(() => {
-    if (searchParams.get('nuevo') !== '1') return
+    const editId = searchParams.get('editar')
+    const toEdit = owners.find((o) => o.id === editId)
+    if (searchParams.get('nuevo') !== '1' && !editId) return
     // Syncing from the URL: the link can be clicked while already on /owners.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    openCreate()
+    if (toEdit) openEdit(toEdit)
+    else if (!editId) openCreate()
     router.replace('/owners', { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
@@ -378,6 +350,14 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
     })
   }
 
+  const withHouses = owners.filter((o) => o._count.houses > 0)
+  const newButton = (
+    <button type="button" onClick={openCreate} className="btn-primary shrink-0">
+      <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
+      Nuevo propietario
+    </button>
+  )
+
   return (
     <div
       className={cn(
@@ -385,177 +365,151 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
         owners.length === 0 && 'flex-1'
       )}
     >
-      <PageHeader
-        title="Propietarios"
-        description="Administra los propietarios de los inmuebles"
-        createLabel="Nuevo propietario"
-        onNew={openCreate}
-      />
-
       {owners.length === 0 ? (
-        <>
-          <div className="-mb-28 flex min-h-0 flex-1 flex-col pb-28 md:hidden">
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
-              <div className="mb-4 flex size-16 items-center justify-center rounded-full liquid-glass">
-                <UserStar
-                  className="size-7 text-text-muted"
-                  strokeWidth={1.6}
-                />
-              </div>
-              <p className="text-[15px] font-semibold text-text-primary">
-                Sin propietarios
-              </p>
+        <div className="-mb-28 flex min-h-0 flex-1 flex-col pb-28 md:hidden">
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-full liquid-glass">
+              <UserStar
+                className="size-7 text-text-muted"
+                strokeWidth={1.6}
+              />
             </div>
-          </div>
-
-          <div
-            className="hidden rounded-2xl border border-[#e4e6ef] bg-white p-16 text-center md:block"
-            style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}
-          >
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef2ff]">
-              <Building2 className="h-5 w-5 text-brand-500" strokeWidth={1.8} />
-            </div>
-            <p className="mb-1 text-[14px] font-medium text-[#1e293b]">
+            <p className="text-[15px] font-semibold text-text-primary">
               Sin propietarios
             </p>
-            <p className="mb-5 text-[12px] text-[#94a3b8]">
-              Agrega tu primer propietario para comenzar
-            </p>
-            <button
-              type="button"
-              onClick={openCreate}
-              className="btn-primary mx-auto"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-              Nuevo propietario
-            </button>
           </div>
-        </>
+        </div>
       ) : (
-        <>
-          {/* Mobile — liquid-glass cards on mesh */}
-          <ul className="flex flex-col gap-3 md:hidden">
-            {owners.map((o, i) => (
-              <li
-                key={o.id}
-                style={{
-                  animation: 'fadeSlideIn 0.4s cubic-bezier(0.2, 0, 0, 1) both',
-                  animationDelay: `${i * 60}ms`,
-                }}
-              >
-                <OwnerMobileCard
-                  owner={o}
-                  onEdit={() => openEdit(o)}
-                  onRequestDelete={() => setDeletingId(o.id)}
-                />
-              </li>
-            ))}
-          </ul>
-
-          {/* Desktop — refined table */}
-          <div
-            className="hidden overflow-hidden rounded-2xl border border-[#e4e6ef] bg-white md:block"
-            style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}
-          >
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[#f1f5f9] bg-[#f8f9fc]">
-                  {['Nombre', 'Teléfono', 'Correo', 'Inmuebles', ''].map(
-                    (h) => (
-                      <th
-                        key={h || 'actions'}
-                        className="px-5 py-3 text-left text-[10px] font-medium uppercase tracking-[0.1em] text-[#94a3b8]"
-                      >
-                        {h}
-                      </th>
-                    )
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {owners.map((o, i) => (
-                  <tr
-                    key={o.id}
-                    className="table-row-anim group transition-colors duration-150 hover:bg-[#f8f9fc]"
-                    style={{
-                      borderBottom:
-                        i < owners.length - 1 ? '1px solid #f1f5f9' : 'none',
-                      animationDelay: `${i * 35}ms`,
-                    }}
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className="flex size-9 shrink-0 items-center justify-center rounded-full glass-orb text-[11px] font-semibold md:bg-brand-700 md:text-white"
-                          aria-hidden
-                        >
-                          {ownerInitials(o.name)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-[13px] font-medium text-[#1e293b]">
-                            {o.name}
-                          </p>
-                          <p className="mt-0.5 truncate text-[11px] text-[#94a3b8]">
-                            {o.address}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-[12px] tabular-nums text-[#64748b]">
-                      {formatPhoneXxxXxxXxxx(o.phone)}
-                    </td>
-                    <td className="px-5 py-3.5 text-[12px] text-[#64748b]">
-                      {o.email ?? '—'}
-                    </td>
-                    <td className="px-5 py-3.5 text-[12px] tabular-nums text-[#94a3b8]">
-                      {o._count.houses}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(o)}
-                          className="action-btn"
-                          aria-label="Editar"
-                        >
-                          <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingId(o.id)}
-                          className="action-btn action-btn-danger"
-                          aria-label="Eliminar"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <ul className="flex flex-col gap-3 md:hidden">
+          {owners.map((o, i) => (
+            <li
+              key={o.id}
+              style={{
+                animation: 'fadeSlideIn 0.4s cubic-bezier(0.2, 0, 0, 1) both',
+                animationDelay: `${i * 60}ms`,
+              }}
+            >
+              <OwnerMobileCard
+                owner={o}
+                onEdit={() => openEdit(o)}
+                onRequestDelete={() => setDeletingId(o.id)}
+              />
+            </li>
+          ))}
+        </ul>
       )}
+
+      <div className="hidden md:block">
+        <TablePage
+          title="Propietarios"
+          description="Administra los propietarios de los inmuebles"
+          action={newButton}
+          tabs={[
+            { id: 'all', label: 'Todos', count: owners.length },
+            { id: 'with', label: 'Con inmuebles', count: withHouses.length },
+            { id: 'without', label: 'Sin inmuebles', count: owners.length - withHouses.length },
+          ]}
+          activeTab={tab}
+          onTabChange={setTab}
+          rows={
+            tab === 'with'
+              ? withHouses
+              : tab === 'without'
+                ? owners.filter((o) => o._count.houses === 0)
+                : owners
+          }
+          rowLabel={(o) => o.name}
+          searchText={(o) =>
+            `${o.name} ${o.phone} ${formatPhoneXxxXxxXxxx(o.phone)} ${o.email ?? ''} ${o.address}`
+          }
+          columns={[
+            {
+              id: 'name',
+              label: 'Nombre',
+              sort: (o) => o.name,
+              group: (o) => firstLetter(o.name),
+              keepWhenGrouped: true,
+              className: 'w-[42%] max-w-0 max-lg:w-full',
+              cell: (o) => (
+                <TableIdentity thumb={initials(o.name)} title={o.name} subtitle={o.address} />
+              ),
+            },
+            {
+              id: 'houses',
+              label: 'Inmuebles',
+              sort: (o) => o._count.houses,
+              group: (o) => String(o._count.houses),
+              className: 'tabular-nums',
+              columnClassName: 'max-lg:hidden',
+              cell: (o) => o._count.houses,
+            },
+            {
+              id: 'phone',
+              label: 'Teléfono',
+              sort: (o) => o.phone,
+              className: 'whitespace-nowrap tabular-nums',
+              cell: (o) => formatPhoneXxxXxxXxxx(o.phone),
+            },
+            {
+              id: 'email',
+              label: 'Correo',
+              sort: (o) => o.email,
+              className: 'w-[26%] max-w-0 truncate',
+              columnClassName: 'max-[1119px]:hidden',
+              cell: (o) => o.email || '—',
+            },
+          ]}
+          rowActions={(o) => [
+            { label: 'Editar', icon: Pencil, onSelect: () => openEdit(o) },
+            { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDeletingId(o.id) },
+          ]}
+          tableClassName="min-w-[400px]"
+          exportName="propietarios"
+          exportColumns={[
+            ['Nombre', (o) => o.name],
+            ['Teléfono', (o) => formatPhoneXxxXxxXxxx(o.phone)],
+            ['Correo', (o) => o.email],
+            ['Domicilio', (o) => o.address],
+            ['Inmuebles', (o) => o._count.houses],
+          ]}
+          empty={
+            owners.length === 0 ? (
+              <div className="flex flex-col items-center gap-4">
+                Agrega tu primer propietario para comenzar
+                {newButton}
+              </div>
+            ) : (
+              'Ningún propietario en esta vista.'
+            )
+          }
+        />
+      </div>
 
       <SlideSheet
         open={sheetOpen}
         onClose={closeSheet}
         title={editing ? 'Editar propietario' : 'Nuevo propietario'}
-        width={420}
+        description={editing ? editing.name : 'Su nombre y domicilio aparecen en los contratos'}
+        footerNote={editing ? undefined : 'Al guardar podrás asignarle inmuebles'}
+        width={640}
         footer={
-          <button
-            type="submit"
-            form="owner-form"
-            disabled={isPending}
-            className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {isPending
-              ? 'Guardando…'
-              : editing
-                ? 'Guardar cambios'
-                : 'Crear propietario'}
-          </button>
+          <>
+            <button type="button" onClick={closeSheet} className={cn(controlClass, 'max-md:hidden')}>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="owner-form"
+              disabled={isPending}
+              className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {isPending
+                ? 'Guardando…'
+                : editing
+                  ? 'Guardar cambios'
+                  : 'Crear propietario'}
+            </button>
+          </>
         }
       >
         <form
@@ -564,50 +518,10 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
           onSubmit={handleSubmit}
           className="space-y-4"
         >
-          <FormField label="Nombre completo" required>
-            <input
-              name="name"
-              type="text"
-              required
-              defaultValue={editing?.name}
-              className={f}
-              placeholder="Alejandro de Jesus Martinez Mendez"
-            />
-          </FormField>
-
-          <FormField label="Teléfono" required>
-            <PhoneInput
-              name="phone"
-              required
-              defaultValue={editing?.phone}
-              className={f}
-            />
-          </FormField>
-
-          <FormField label="Correo electrónico">
-            <input
-              name="email"
-              type="email"
-              defaultValue={editing?.email ?? ''}
-              className={f}
-              placeholder="propietario@gmail.com"
-            />
-          </FormField>
-
-          <FormField
-            label="Domicilio"
-            required
-            hint="Aquí se entregará el pago de renta"
-          >
-            <input
-              name="address"
-              type="text"
-              required
-              defaultValue={editing?.address}
-              className={f}
-              placeholder="Calle, número, colonia, ciudad"
-            />
-          </FormField>
+          <OwnerFormFields
+            defaults={editing ?? undefined}
+            others={owners.filter((o) => o.id !== editing?.id)}
+          />
         </form>
       </SlideSheet>
 
@@ -630,7 +544,7 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700"
+              className="bg-crit text-white hover:bg-[#991B1B]"
             >
               Eliminar
             </AlertDialogAction>

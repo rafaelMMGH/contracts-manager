@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysUntil, houseStatusFrom, leaseEnd, leasesOverlap, leaseToday, renewalStart, resolveLeases, type LeaseLike } from './leaseRules'
+import { blockingLease, daysUntil, draftsReplacedBy, houseStatusFrom, leaseEnd, leasesOverlap, leaseToday, renewalStart, resolveLeases, type LeaseLike } from './leaseRules'
 
 const d = (s: string) => new Date(s)
 const iso = (x: Date) => x.toISOString().slice(0, 10)
@@ -135,5 +135,27 @@ describe('resolveLeases', () => {
 
   it('leaves a rented property without any lease as it is', () => {
     expect(houseStatusFrom('RENTED', resolveLeases([], true, today))).toBe('RENTED')
+  })
+})
+
+describe('drafts that clash with a signed lease', () => {
+  const withTerm = (l: ReturnType<typeof lease>, months: number) => ({ ...l, deadline: months })
+  const signed = withTerm(lease('signed', '2026-12-08', '2027-06-07'), 6)
+  const clash = withTerm(lease('clash', '2026-12-07', '2027-06-06', null, 'DRAFT'), 6)
+  const renewal = withTerm(lease('renewal', '2027-06-08', '2027-12-07', null, 'DRAFT'), 6)
+  const all = [signed, clash, renewal]
+
+  it('blocks only the draft that shares days with a signed lease', () => {
+    expect(blockingLease(clash, all)?.id).toBe('signed')
+    expect(blockingLease(renewal, all)).toBeUndefined()
+  })
+  it('lists the drafts a signature would leave unsignable', () => {
+    expect(draftsReplacedBy(clash, all).map((l) => l.id)).toEqual([])
+    expect(draftsReplacedBy(signed, all).map((l) => l.id)).toEqual(['clash'])
+    expect(draftsReplacedBy(renewal, all).map((l) => l.id)).toEqual([])
+  })
+  it('ignores a signed lease called off before it started', () => {
+    const off = { ...signed, terminatedOn: d('2026-12-08') }
+    expect(blockingLease(clash, [off, clash])).toBeUndefined()
   })
 })

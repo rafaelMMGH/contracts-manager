@@ -15,6 +15,8 @@ export type { HouseImageItem }
 type HouseImageGalleryProps = {
   initialImages?: HouseImageItem[]
   disabled?: boolean
+  /** Field shown beside the add-photos tile. */
+  children?: React.ReactNode
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp'
@@ -32,6 +34,7 @@ async function compressFile(file: File): Promise<File> {
 export default function HouseImageGallery({
   initialImages = [],
   disabled = false,
+  children,
 }: HouseImageGalleryProps) {
   const [images, setImages] = useState<HouseImageItem[]>(initialImages)
   const [uploading, setUploading] = useState(false)
@@ -129,16 +132,36 @@ export default function HouseImageGallery({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <label className="block text-[11px] font-medium tracking-wide text-[#64748b]">
-          Fotos
-          <span className="ml-1 font-normal text-[#94a3b8]">
-            (opcional · portada = primera)
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          disabled={disabled || uploading || images.length >= MAX_HOUSE_IMAGES}
+          onClick={() => inputRef.current?.click()}
+          aria-label={
+            uploading ? 'Subiendo fotos' : `Agregar fotos, ${images.length} de ${MAX_HOUSE_IMAGES}`
+          }
+          className="flex size-16 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-black/20 bg-white text-[12px] font-medium text-text-secondary transition-colors hover:border-brand-600 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {uploading ? (
+            <Loader2 className="size-4 animate-spin" strokeWidth={1.8} aria-hidden />
+          ) : (
+            <ImagePlus className="size-4" strokeWidth={1.8} aria-hidden />
+          )}
+          <span className="tabular-nums">
+            {images.length > 0 ? `${images.length}/${MAX_HOUSE_IMAGES}` : 'Fotos'}
           </span>
-        </label>
-        <span className="text-[10px] tabular-nums text-[#94a3b8]">
-          {images.length}/{MAX_HOUSE_IMAGES}
-        </span>
+        </button>
+        <div className="min-w-0 flex-1">{children}</div>
+        {/* After the field: sheets focus the first input they find. */}
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPT}
+          multiple
+          className="hidden"
+          onChange={(e) => handleFiles(e.target.files)}
+          disabled={disabled || uploading}
+        />
       </div>
 
       <input
@@ -163,7 +186,7 @@ export default function HouseImageGallery({
               onDragOver={(e) => onDragOver(e, i)}
               onDragEnd={onDragEnd}
               className={cn(
-                'group relative aspect-square overflow-hidden rounded-xl border border-black/[0.08] bg-[#f8fafc]',
+                'group relative aspect-square overflow-hidden rounded-xl border border-black/[0.08] bg-bg',
                 dragIndex === i && 'opacity-60 ring-2 ring-brand-500/40'
               )}
             >
@@ -175,7 +198,7 @@ export default function HouseImageGallery({
                 draggable={false}
               />
               {i === 0 ? (
-                <span className="absolute left-1 top-1 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white">
+                <span className="absolute left-1 top-1 rounded bg-black/55 px-1.5 py-0.5 text-[12px] font-medium text-white">
                   Portada
                 </span>
               ) : null}
@@ -211,33 +234,8 @@ export default function HouseImageGallery({
         </ul>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          disabled={disabled || uploading || images.length >= MAX_HOUSE_IMAGES}
-          onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-[#cbd5e1] bg-white px-3 py-2 text-[12px] font-medium text-[#475569] transition hover:border-brand-500/40 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {uploading ? (
-            <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />
-          ) : (
-            <ImagePlus className="size-3.5" strokeWidth={2} />
-          )}
-          {uploading ? 'Subiendo…' : 'Agregar fotos'}
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPT}
-          multiple
-          className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
-          disabled={disabled || uploading}
-        />
-      </div>
-
       {error ? (
-        <p className="text-[11px] text-red-600" role="alert">
+        <p className="text-[12px] text-red-600" role="alert">
           {error}
         </p>
       ) : null}

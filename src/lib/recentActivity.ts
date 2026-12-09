@@ -83,7 +83,7 @@ export async function getRecentActivity(userId: string): Promise<RecentItem[]> {
       kind: 'tenant' as const,
       title: t.fullName,
       meta: `Inquilino · ${relativeTime(t.updatedAt, now)}`,
-      href: `/tenants/${t.id}/edit`,
+      href: `/tenants?editar=${t.id}`,
       at: t.updatedAt,
     })),
     ...owners.map((o) => ({
@@ -93,7 +93,7 @@ export async function getRecentActivity(userId: string): Promise<RecentItem[]> {
       meta: `Propietario · ${o._count.houses} ${
         o._count.houses === 1 ? 'inmueble' : 'inmuebles'
       } · ${relativeTime(o.updatedAt, now)}`,
-      href: `/owners/${o.id}/edit`,
+      href: `/owners?editar=${o.id}`,
       at: o.updatedAt,
     })),
     ...contracts.map((c) => ({

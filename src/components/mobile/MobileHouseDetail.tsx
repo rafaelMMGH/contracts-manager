@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
 import {
   ViewTransition,
   addTransitionType,
@@ -18,6 +17,7 @@ import {
   Trash2,
   RefreshCw,
 } from 'lucide-react'
+import { contractPdfHref } from '@/lib/openContractPdf'
 import { cn } from '@/lib/utils'
 import HouseImageCarousel from './HouseImageCarousel'
 import {
@@ -32,14 +32,14 @@ import LeaseActionSheet, {
   type LeaseAction,
   type LeaseActionKind,
 } from '@/components/leases/LeaseActionSheet'
-import OutsideChiapasNotice from '@/components/leases/OutsideChiapasNotice'
+import ContractSheet, { type ContractSheetState } from '@/components/desktop/ContractSheet'
+import HouseOverview from '@/components/desktop/HouseOverview'
 import type { ContractFormDefaults } from '@/app/(dashboard)/contracts/ContractFormFields'
 import { deleteHouse, updateHouse } from '@/app/(dashboard)/houses/actions'
-import { createDraft, saveLeaseTerms } from '@/app/(dashboard)/contracts/actions'
-import ContractFormFields from '@/app/(dashboard)/contracts/ContractFormFields'
 import { notify } from '@/lib/toast'
 import SlideSheet from '@/components/SlideSheet'
-import HouseFormFields from '@/app/(dashboard)/houses/HouseFormFields'
+import HouseFormFields, { houseFormNote } from '@/app/(dashboard)/houses/HouseFormFields'
+import { controlClass } from '@/components/desktop/TablePage'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -77,7 +77,7 @@ type MobileHouseDetailProps = {
   /** Lease to edit on arrival (reopened from the home queue). */
   initialEditId?: string
   /** Opens a contract sheet on arrival (from `?contrato=nuevo|renovar` links, e.g. the home queue). */
-  initialContractSheet?: ContractSheet
+  initialContractSheet?: OpenContract
   /**
    * Prefill for "Renovar": the current contract's terms, starting right after it.
    * Renewing creates a new contract; the old one stays as history.
@@ -85,15 +85,13 @@ type MobileHouseDetailProps = {
   renewDefaults?: ContractFormDefaults | null
 }
 
-type ContractSheet = 'create' | 'renew' | { edit: string } | null
+type OpenContract = 'create' | 'renew' | { edit: string } | null
 
 const ctaButtonClassName = cn(
   'relative z-[1] inline-flex shrink-0 items-center justify-center rounded-full liquid-glass-brand px-6 py-3.5',
   'text-[15px] font-semibold text-white',
   'shadow-[0_8px_20px_rgb(var(--tint)/0.32)]',
-  'transition-all duration-150 hover:brightness-105 active:scale-[0.98]',
-  // Web shell: flat brand-600 button, no glass or glow (DESIGN.md › Web shell).
-  'md:rounded-lg md:px-4 md:py-2 md:text-[13.5px] md:font-medium md:shadow-none md:[background:rgb(var(--brand-600))] md:hover:[background:rgb(var(--brand-700))] md:hover:brightness-100'
+  'transition-all duration-150 hover:brightness-105 active:scale-[0.98]'
 )
 
 export default function MobileHouseDetail({
@@ -111,13 +109,31 @@ export default function MobileHouseDetail({
   const [confirmDeleteHouse, setConfirmDeleteHouse] = useState(false)
   const [leaseAction, setLeaseAction] = useState<LeaseAction | null>(null)
   const [editHouseOpen, setEditHouseOpen] = useState(false)
-  const [contractSheet, setContractSheet] = useState<ContractSheet>(
+  const [contractSheet, setContractSheet] = useState<OpenContract>(
     initialEditId ? { edit: initialEditId } : initialContractSheet
   )
   const editing =
     contractSheet && typeof contractSheet === 'object'
       ? (leases.find((l) => l.id === contractSheet.edit) ?? null)
       : null
+
+  // An edit needs its lease: without one, saving would create a new draft.
+  const contractState = useMemo((): ContractSheetState => {
+    if (!contractSheet || (typeof contractSheet === 'object' && !editing)) return null
+    const renewing = contractSheet === 'renew'
+    return {
+      mode: editing ? 'edit' : renewing ? 'renew' : 'create',
+      contract: {
+        houseId: house.id,
+        houseLabel: house.title,
+        houseState: formDefaults.state,
+        tenantName: editing?.tenant ?? (renewing ? house.contractTenantName : null),
+        contractId: editing?.id ?? (renewing ? house.contractId : null),
+        edit: editing?.defaults ?? null,
+        renew: renewing ? renewDefaults : null,
+      },
+    }
+  }, [contractSheet, editing, house, formDefaults.state, renewDefaults])
 
   function openLeaseAction(kind: LeaseActionKind, lease: HouseLease) {
     setLeaseAction({
@@ -128,6 +144,7 @@ export default function MobileHouseDetail({
         house: house.title,
         startDate: lease.startDate,
         reopenedSigningDate: lease.reopened ? lease.signingDate : null,
+        replaces: kind === 'sign' ? lease.replaces : undefined,
       },
     })
   }
@@ -141,7 +158,6 @@ export default function MobileHouseDetail({
   const [isPending, startDeleteTransition] = useTransition()
   const [isSaving, startSaveTransition] = useTransition()
   const [canSubmitHouse, setCanSubmitHouse] = useState(true)
-  const [isContractPending, startContractTransition] = useTransition()
 
   const stats = [
     {
@@ -210,85 +226,64 @@ export default function MobileHouseDetail({
     })
   }
 
-  function handleContractSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const fd = new FormData(e.currentTarget)
-    startContractTransition(async () => {
-      try {
-        const result = editing ? await saveLeaseTerms(editing.id, fd) : await createDraft(fd)
-        if (!result.ok) {
-          notify.error(result.error)
-          return
-        }
-        if (editing?.reopened) openLeaseAction('sign', editing)
-        else if (editing) notify.updated('Borrador')
-        else
-          toast.success('Borrador guardado', {
-            description: 'Imprime el PDF y, ya firmado, márcalo como firmado.',
-            action: { label: 'Ver PDF', onClick: () => router.push(`/contracts/${result.id}/pdf`) },
-            duration: 10000,
-          })
-        setContractSheet(null)
-        router.refresh()
-      } catch {
-        notify.saveError()
-      }
-    })
-  }
-
-  function renderCtaBar() {
+  /** The next step for this property, as one button. */
+  function mainAction(className: string): ReactNode {
     if (house.houseStatus === 'MAINTENANCE') return null
 
-    let action: ReactNode = null
-
-    const drafts = leases.filter((l) => l.state === 'borrador')
+    const drafts = leases.filter((l) => l.state === 'borrador' && !l.blockedBy)
     if (drafts.length === 1 && (house.contractState === null || house.contractState === 'sinRenovar')) {
-      action = (
+      return (
         <button
           type="button"
           onClick={() => openLeaseAction('sign', drafts[0])}
-          className={ctaButtonClassName}
+          className={className}
         >
           Marcar como firmado
         </button>
       )
     } else if (house.contractState === 'sinRenovar' && renewDefaults) {
-      action = (
+      return (
         <button
           type="button"
           onClick={() => setContractSheet('renew')}
-          className={ctaButtonClassName}
+          className={className}
         >
           Renovar contrato
         </button>
       )
     } else if (house.houseStatus === 'RENTED' && house.contractId) {
-      action = (
+      return (
         <a
-          href={`/contracts/${house.contractId}/pdf`}
+          href={contractPdfHref(house.contractId)}
           target="_blank"
           rel="noopener noreferrer"
-          className={ctaButtonClassName}
+          className={className}
         >
           Ver contrato
         </a>
       )
     } else if (house.houseStatus === 'AVAILABLE') {
-      action = (
+      return (
         <button
           type="button"
           onClick={() => setContractSheet('create')}
-          className={ctaButtonClassName}
+          className={className}
         >
           Crear contrato
         </button>
       )
     }
 
+    return null
+  }
+
+  function renderCtaBar() {
+    if (house.houseStatus === 'MAINTENANCE') return null
+    const action = mainAction(ctaButtonClassName)
     if (!action && house.rentMxn == null) return null
 
     return (
-      <div className="property-detail-cta-bar">
+      <div className="property-detail-cta-bar md:hidden">
         <div className="relative z-[1] min-w-0 flex-1">
           {house.rentMxn != null ? (
             <p className="tabular text-[22px] font-semibold leading-none tracking-tight text-brand-600">
@@ -315,9 +310,33 @@ export default function MobileHouseDetail({
       house.houseStatus === 'RESERVED' ||
       (house.houseStatus === 'RENTED' && Boolean(house.contractId)))
 
+  const leaseList = (
+    <HouseLeases
+      leases={leases}
+      onAction={openLeaseAction}
+      onEdit={(lease) => setContractSheet({ edit: lease.id })}
+      onCreate={() => setContractSheet('create')}
+    />
+  )
+
   return (
     <>
-      <div className="relative -mx-4 -mt-4 flex flex-col">
+      <div className="max-md:hidden">
+        <HouseOverview
+          house={house}
+          details={formDefaults}
+          ownerName={owners.find((o) => o.id === formDefaults.ownerId)?.name ?? ''}
+          lease={leases.find((l) => l.id === house.contractId) ?? null}
+          action={mainAction('btn-primary shrink-0')}
+          onEdit={() => setEditHouseOpen(true)}
+          onRenew={renewDefaults ? () => setContractSheet('renew') : undefined}
+          onDelete={canDeleteHouseAction ? () => setConfirmDeleteHouse(true) : undefined}
+        >
+          {leaseList}
+        </HouseOverview>
+      </div>
+
+      <div className="relative -mx-4 -mt-4 flex flex-col md:hidden">
       <div className="property-detail-media relative">
         <HouseImageCarousel
           images={house.images?.length ? house.images : [house.image]}
@@ -395,7 +414,7 @@ export default function MobileHouseDetail({
       >
         <div
           className={cn(
-            'property-detail-sheet liquid-glass-tile relative z-10 -mx-4 -mt-10 -mb-28 flex min-h-0 flex-1 flex-col',
+            'property-detail-sheet liquid-glass-tile md:hidden relative z-10 -mx-4 -mt-10 -mb-28 flex min-h-0 flex-1 flex-col',
             'rounded-t-[32px] px-5 pt-6',
             showCtaBar
               ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]'
@@ -461,12 +480,7 @@ export default function MobileHouseDetail({
             ) : null}
           </div>
 
-          <HouseLeases
-            leases={leases}
-            onAction={openLeaseAction}
-            onEdit={(lease) => setContractSheet({ edit: lease.id })}
-            onCreate={() => setContractSheet('create')}
-          />
+          {leaseList}
         </div>
       </ViewTransition>
 
@@ -476,16 +490,23 @@ export default function MobileHouseDetail({
         open={editHouseOpen}
         onClose={() => setEditHouseOpen(false)}
         title="Editar inmueble"
-        width={480}
+        description={house.title}
+        footerNote={houseFormNote(canSubmitHouse, false)}
+        width={640}
         footer={
-          <button
-            type="submit"
-            form="mobile-house-edit-form"
-            disabled={isSaving || !canSubmitHouse}
-            className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {isSaving ? 'Guardando…' : 'Actualizar'}
-          </button>
+          <>
+            <button type="button" onClick={() => setEditHouseOpen(false)} className={cn(controlClass, 'max-md:hidden')}>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="mobile-house-edit-form"
+              disabled={isSaving || !canSubmitHouse}
+              className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {isSaving ? 'Guardando…' : 'Actualizar'}
+            </button>
+          </>
         }
       >
         <form
@@ -503,56 +524,15 @@ export default function MobileHouseDetail({
         </form>
       </SlideSheet>
 
-      <SlideSheet
-        // An edit needs its lease: without one, saving would create a new draft.
-        open={typeof contractSheet === 'object' ? editing !== null : true}
+      <ContractSheet
+        state={contractState}
+        tenants={tenants}
         onClose={() => setContractSheet(null)}
-        title={
-          editing
-            ? 'Editar contrato'
-            : contractSheet === 'renew'
-              ? 'Renovar contrato'
-              : 'Nuevo contrato'
-        }
-        width={500}
-        footer={
-          <button
-            type="submit"
-            form="mobile-house-contract-form"
-            disabled={isContractPending}
-            className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {isContractPending
-              ? 'Guardando…'
-              : editing
-                ? 'Guardar cambios'
-                : 'Guardar borrador'}
-          </button>
-        }
-      >
-        <form
-          key={
-            editing ? `edit-${editing.id}` : contractSheet === 'renew' ? `renew-${house.contractId}` : 'new'
-          }
-          id="mobile-house-contract-form"
-          onSubmit={handleContractSubmit}
-          className="space-y-4"
-        >
-          <OutsideChiapasNotice state={formDefaults.state} />
-          <ContractFormFields
-            lockedHouseId={house.id}
-            houses={[{ id: house.id, label: house.title }]}
-            tenants={tenants}
-            defaults={
-              editing
-                ? editing.defaults
-                : contractSheet === 'renew' && renewDefaults
-                  ? renewDefaults
-                  : undefined
-            }
-          />
-        </form>
-      </SlideSheet>
+        onEdited={() => {
+          if (editing?.reopened) openLeaseAction('sign', editing)
+          else notify.updated('Borrador')
+        }}
+      />
 
       <AlertDialog
         open={confirmDeleteHouse}
@@ -572,7 +552,7 @@ export default function MobileHouseDetail({
             <AlertDialogAction
               onClick={handleDeleteHouse}
               disabled={isPending}
-              className="bg-red-600 text-white hover:bg-red-700"
+              className="bg-crit text-white hover:bg-[#991B1B]"
             >
               {isPending ? 'Eliminando…' : 'Eliminar'}
             </AlertDialogAction>

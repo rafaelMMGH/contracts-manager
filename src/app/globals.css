@@ -267,6 +267,17 @@
     box-shadow: 0 0 0 3px rgb(var(--tint) / 0.12);
   }
   .field-input::placeholder { color: rgb(var(--ink-3)); }
+  /* .field-input's background drops the arrow; this puts it back (stroke = ink-3). */
+  .field-select {
+    padding-right: 2.25rem;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6B72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 0.875rem;
+  }
+
+  /* Centered sheet (SlideSheet on the web) and fields filled from known data. */
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet-modal { animation: sheetModalIn 200ms cubic-bezier(0.2, 0, 0, 1); }
+    .field-autofilled { animation: fieldAutofilled 1400ms ease-out; }
+  }
 
   /* Fjord aurora — cold olive light field, shared by desktop and mobile.
      Painted on the scroll container so glass panes float over it. */
@@ -583,6 +594,13 @@
   select {
     font-size: 16px !important;
   }
+}
+
+@keyframes sheetModalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes fieldAutofilled {
+  from, 40% { background-color: rgb(var(--brand-100)); }
 }
 
 /* ─── KPI cards ──────────────────────────────────────────────────── */
@@ -1099,7 +1117,8 @@
   }
 }
 
-/* ─── Web home entrance (DesktopHome) ────────────────────────────────
+/* ─── Web entrance (DesktopHome, TablePage, HouseOverview) ──────────────────────────
+   Table pages follow the same order: title → tab counts → table → rows.
    Reading order: date → greeting comes into focus → summary → Cartera
    figures roll up → Vencimientos counts roll up → rows arrive in triage
    order → the most overdue badge pings once → contract terms fill to today.
@@ -1178,7 +1197,7 @@
   from { opacity: 0; }
 }
 
-/* Coming back to Inicio within the session: no choreography, just a settle. */
+/* Coming back to a page within the session: no choreography, just a settle. */
 .home-enter.home-quick .enter-rise,
 .home-enter.home-quick .enter-focus,
 .home-enter.home-quick .enter-row {
@@ -1190,7 +1209,7 @@
   animation: none;
 }
 
-/* Filter changes in Vencimientos: rows swap with a short fade, not the entrance. */
+/* Filter changes in Vencimientos and tables: rows swap with a short fade, not the entrance. */
 .home-enter .queue-swap > .enter-row,
 .home-enter.home-quick .queue-swap > .enter-row {
   animation: homeRow 220ms var(--home-ease, ease-out) both;
@@ -1251,4 +1270,19 @@
   .press:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* Row action names in tables: a quick, quiet fade. */
+.row-tip {
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+.row-tip[data-starting-style],
+.row-tip[data-ending-style] {
+  opacity: 0;
+  transform: translateY(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-tip { transition: opacity 120ms ease-out; }
+  .row-tip[data-starting-style],
+  .row-tip[data-ending-style] { transform: none; }
 }

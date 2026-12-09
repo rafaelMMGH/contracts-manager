@@ -299,6 +299,14 @@ describe.skipIf(!url)('drafts, signing and stored PDFs (database)', () => {
     expect(await deleteDraft(loser)).toMatchObject({ ok: true })
   })
 
+  it('deletes only the chosen drafts that clash, when signing', async () => {
+    const [a, b] = [await draft(), await draft()]
+    const later = await draft('2031-01-01')
+    expect(await signContract(a, day(0), [b, later, 'not-a-lease'])).toEqual({ ok: true, id: a, discarded: 1 })
+    expect(await prisma.contract.findUnique({ where: { id: b } })).toBeNull()
+    expect((await get(later)).status).toBe('DRAFT')
+  })
+
   it('locks signed leases; reopening keeps the earlier PDF and the reason', async () => {
     const id = await draft()
     await signContract(id, day(0))

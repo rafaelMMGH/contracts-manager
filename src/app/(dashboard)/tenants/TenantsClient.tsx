@@ -1,5 +1,6 @@
 'use client'
 
+import { firstLetter } from '@/lib/tableGroups'
 import {
   useCallback,
   useEffect,
@@ -8,6 +9,7 @@ import {
   useTransition,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   List,
@@ -17,17 +19,18 @@ import {
   Plus,
   Trash2,
   UserRoundPlus,
-  Users,
   UsersRound,
 } from 'lucide-react'
-import PageHeader from '@/components/PageHeader'
-import PhoneInput from '@/components/PhoneInput'
+import TablePage, { controlClass, TableIdentity, TableStatus } from '@/components/desktop/TablePage'
 import SlideSheet from '@/components/SlideSheet'
 import { useRegisterMobileCreate } from '@/components/mobile/MobileCreateContext'
+import { CONTRACT_STATE_LABEL, CONTRACT_STATE_STYLE, LEASE_STATE_PRIORITY } from '@/lib/contractStates'
+import type { LeaseState } from '@/lib/leaseRules'
 import { formatPhoneXxxXxxXxxx } from '@/lib/phone'
 import { notify } from '@/lib/toast'
-import { cn } from '@/lib/utils'
+import { cn, initials } from '@/lib/utils'
 import { deleteTenant, createTenant, updateTenant } from './actions'
+import TenantFormFields from './TenantFormFields'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,7 +59,15 @@ interface Tenant {
   employerPhone: string | null
   monthlyIncome: number | { toNumber: () => number } | null
   _count: { contracts: number }
+  /** The lease that says where this tenant stands today, if any. */
+  lease: { state: LeaseState; house: string; houseId: string } | null
 }
+
+const LEASE_TABS: [id: LeaseState | 'none', label: string][] = [
+  ...LEASE_STATE_PRIORITY.map((s): [LeaseState, string] => [s, CONTRACT_STATE_LABEL[s]]),
+  ['none', 'Sin contrato'],
+]
+const leaseTab = (t: Tenant) => t.lease?.state ?? 'none'
 
 function toDateStr(d: Date | string | null) {
   if (!d) return undefined
@@ -68,51 +79,10 @@ function toNum(v: number | { toNumber: () => number } | null): string {
   return String(typeof v === 'object' ? v.toNumber() : v)
 }
 
-function FormField({
-  label,
-  required,
-  children,
-}: {
-  label: string
-  required?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <div className="space-y-1">
-      <label className="block text-[11px] font-medium tracking-wide text-[#64748b]">
-        {label}
-        {required && <span className="ml-0.5 text-brand-500">*</span>}
-      </label>
-      {children}
-    </div>
-  )
-}
-
-function SectionDivider({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-3 pt-1">
-      <div className="h-px flex-1 bg-[#f1f5f9]" />
-      <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-[#94a3b8]">
-        {label}
-      </span>
-      <div className="h-px flex-1 bg-[#f1f5f9]" />
-    </div>
-  )
-}
-
-const f = 'field-input'
-
 const SWIPE_REVEAL = 88
 const SWIPE_OPEN_THRESHOLD = 44
 const LONG_PRESS_MS = 480
 const MOVE_CANCEL_PX = 10
-
-function tenantInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
-}
 
 function contractsLabel(count: number) {
   return count === 1 ? '1 contrato' : `${count} contratos`
@@ -295,7 +265,7 @@ function TenantMobileCard({
           className="flex size-[5.25rem] shrink-0 items-center justify-center rounded-[22px] glass-orb text-[22px] font-semibold tracking-tight md:bg-brand-700 md:text-white"
           aria-hidden
         >
-          {tenantInitials(tenant.fullName)}
+          {initials(tenant.fullName)}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
@@ -342,6 +312,7 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
   const [editing, setEditing] = useState<Tenant | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [tab, setTab] = useState('all')
   const deletingTenant = tenants.find((t) => t.id === deletingId)
 
   function openCreate() {
@@ -359,13 +330,16 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
 
   useRegisterMobileCreate('Nuevo inquilino', UserRoundPlus, openCreate)
 
-  // The home search's "Nuevo inquilino" action lands here with ?nuevo=1.
+  // The home search's "Nuevo inquilino" action lands here with ?nuevo=1; links to one person, with ?editar=<id>.
   const searchParams = useSearchParams()
   useEffect(() => {
-    if (searchParams.get('nuevo') !== '1') return
+    const editId = searchParams.get('editar')
+    const toEdit = tenants.find((t) => t.id === editId)
+    if (searchParams.get('nuevo') !== '1' && !editId) return
     // Syncing from the URL: the link can be clicked while already on /tenants.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    openCreate()
+    if (toEdit) openEdit(toEdit)
+    else if (!editId) openCreate()
     router.replace('/tenants', { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
@@ -408,6 +382,23 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
     })
   }
 
+  // Only tabs with someone in them; if the open one empties, fall back to all.
+  const tabs = [
+    { id: 'all', label: 'Todos', count: tenants.length },
+    ...LEASE_TABS.map(([id, label]) => ({
+      id,
+      label,
+      count: tenants.filter((t) => leaseTab(t) === id).length,
+    })).filter((t) => t.count > 0),
+  ]
+  const activeTab = tabs.some((t) => t.id === tab) ? tab : 'all'
+  const newButton = (
+    <button type="button" onClick={openCreate} className="btn-primary shrink-0">
+      <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
+      Nuevo inquilino
+    </button>
+  )
+
   return (
     <div
       className={cn(
@@ -415,160 +406,180 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
         tenants.length === 0 && 'flex-1'
       )}
     >
-      <PageHeader
-        title="Inquilinos"
-        description="Administra los inquilinos registrados"
-        createLabel="Nuevo inquilino"
-        onNew={openCreate}
-      />
-
       {tenants.length === 0 ? (
-        <>
-          <div className="-mb-28 flex min-h-0 flex-1 flex-col pb-28 md:hidden">
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
-              <div className="mb-4 flex size-16 items-center justify-center rounded-full liquid-glass">
-                <UsersRound
-                  className="size-7 text-text-muted"
-                  strokeWidth={1.6}
-                />
-              </div>
-              <p className="text-[15px] font-semibold text-text-primary">
-                Sin inquilinos
-              </p>
+        <div className="-mb-28 flex min-h-0 flex-1 flex-col pb-28 md:hidden">
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-full liquid-glass">
+              <UsersRound
+                className="size-7 text-text-muted"
+                strokeWidth={1.6}
+              />
             </div>
-          </div>
-
-          <div
-            className="hidden rounded-2xl border border-[#e4e6ef] bg-white p-16 text-center md:block"
-            style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}
-          >
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef2ff]">
-              <Users className="h-5 w-5 text-brand-500" strokeWidth={1.8} />
-            </div>
-            <p className="mb-1 text-[14px] font-medium text-[#1e293b]">
+            <p className="text-[15px] font-semibold text-text-primary">
               Sin inquilinos
             </p>
-            <p className="mb-5 text-[12px] text-[#94a3b8]">
-              Agrega tu primer inquilino para comenzar
-            </p>
-            <button
-              type="button"
-              onClick={openCreate}
-              className="btn-primary mx-auto"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-              Nuevo inquilino
-            </button>
           </div>
-        </>
+        </div>
       ) : (
-        <>
-          <ul className="flex flex-col gap-3 md:hidden">
-            {tenants.map((t, i) => (
-              <li
-                key={t.id}
-                style={{
-                  animation: 'fadeSlideIn 0.4s cubic-bezier(0.2, 0, 0, 1) both',
-                  animationDelay: `${i * 60}ms`,
-                }}
-              >
-                <TenantMobileCard
-                  tenant={t}
-                  onEdit={() => openEdit(t)}
-                  onRequestDelete={() => setDeletingId(t.id)}
-                />
-              </li>
-            ))}
-          </ul>
-
-          <div
-            className="hidden overflow-hidden rounded-2xl border border-[#e4e6ef] bg-white md:block"
-            style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}
-          >
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[#f1f5f9] bg-[#f8f9fc]">
-                  {['Nombre', 'Teléfono', 'Correo', 'Contratos', ''].map(
-                    (h) => (
-                      <th
-                        key={h || 'actions'}
-                        className="px-5 py-3 text-left text-[10px] font-medium uppercase tracking-[0.1em] text-[#94a3b8]"
-                      >
-                        {h}
-                      </th>
-                    )
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {tenants.map((t, i) => (
-                  <tr
-                    key={t.id}
-                    className="table-row-anim group transition-colors duration-150 hover:bg-[#f8f9fc]"
-                    style={{
-                      borderBottom:
-                        i < tenants.length - 1 ? '1px solid #f1f5f9' : 'none',
-                      animationDelay: `${i * 35}ms`,
-                    }}
-                  >
-                    <td className="px-5 py-3.5 text-[13px] font-medium text-[#1e293b]">
-                      {t.fullName}
-                    </td>
-                    <td className="px-5 py-3.5 text-[12px] tabular-nums text-[#64748b]">
-                      {t.phone}
-                    </td>
-                    <td className="px-5 py-3.5 text-[12px] text-[#64748b]">
-                      {t.email ?? '—'}
-                    </td>
-                    <td className="px-5 py-3.5 text-[12px] tabular-nums text-[#94a3b8]">
-                      {t._count.contracts}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(t)}
-                          className="action-btn"
-                          aria-label="Editar"
-                        >
-                          <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingId(t.id)}
-                          className="action-btn action-btn-danger"
-                          aria-label="Eliminar"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <ul className="flex flex-col gap-3 md:hidden">
+          {tenants.map((t, i) => (
+            <li
+              key={t.id}
+              style={{
+                animation: 'fadeSlideIn 0.4s cubic-bezier(0.2, 0, 0, 1) both',
+                animationDelay: `${i * 60}ms`,
+              }}
+            >
+              <TenantMobileCard
+                tenant={t}
+                onEdit={() => openEdit(t)}
+                onRequestDelete={() => setDeletingId(t.id)}
+              />
+            </li>
+          ))}
+        </ul>
       )}
+
+      <div className="hidden md:block">
+        <TablePage
+          title="Inquilinos"
+          description="Administra los inquilinos registrados"
+          action={newButton}
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setTab}
+          rows={activeTab === 'all' ? tenants : tenants.filter((t) => leaseTab(t) === activeTab)}
+          rowLabel={(t) => t.fullName}
+          searchText={(t) =>
+            `${t.fullName} ${t.phone} ${formatPhoneXxxXxxXxxx(t.phone)} ${t.email ?? ''} ${t.lease?.house ?? ''}`
+          }
+          columns={[
+            {
+              id: 'name',
+              label: 'Nombre',
+              sort: (t) => t.fullName,
+              group: (t) => firstLetter(t.fullName),
+              keepWhenGrouped: true,
+              className: 'w-[32%] max-w-0 max-lg:w-full',
+              cell: (t) => (
+                <TableIdentity
+                  thumb={initials(t.fullName)}
+                  title={t.fullName}
+                  subtitle={t.currentAddress?.trim()}
+                />
+              ),
+            },
+            {
+              id: 'lease',
+              label: 'Contrato',
+              sort: (t) => t.lease && CONTRACT_STATE_LABEL[t.lease.state],
+              group: (t) => (t.lease ? CONTRACT_STATE_LABEL[t.lease.state] : 'Sin contrato'),
+              cell: (t) =>
+                t.lease ? (
+                  <TableStatus
+                    dot={CONTRACT_STATE_STYLE[t.lease.state].dot}
+                    dashed={t.lease.state === 'borrador'}
+                  >
+                    {CONTRACT_STATE_LABEL[t.lease.state]}
+                  </TableStatus>
+                ) : (
+                  <span className="text-text-muted">Sin contrato</span>
+                ),
+            },
+            {
+              id: 'house',
+              label: 'Inmueble',
+              sort: (t) => t.lease?.house,
+              group: (t) => t.lease?.house ?? 'Sin inmueble',
+              className: 'w-[18%] max-w-0 truncate',
+              columnClassName: 'max-lg:hidden',
+              cell: (t) =>
+                t.lease ? (
+                  <Link
+                    href={`/houses/${t.lease.houseId}`}
+                    className="rounded hover:text-text-primary hover:underline hover:underline-offset-4"
+                  >
+                    {t.lease.house}
+                  </Link>
+                ) : (
+                  '—'
+                ),
+            },
+            {
+              id: 'phone',
+              label: 'Teléfono',
+              sort: (t) => t.phone,
+              className: 'whitespace-nowrap tabular-nums',
+              columnClassName: 'max-lg:hidden',
+              cell: (t) => formatPhoneXxxXxxXxxx(t.phone),
+            },
+            {
+              id: 'email',
+              label: 'Correo',
+              sort: (t) => t.email,
+              className: 'w-[22%] max-w-0 truncate',
+              columnClassName: 'max-xl:hidden',
+              cell: (t) => t.email || '—',
+            },
+            {
+              id: 'contracts',
+              label: 'Contratos',
+              sort: (t) => t._count.contracts,
+              group: (t) => String(t._count.contracts),
+              className: 'tabular-nums',
+              columnClassName: 'max-xl:hidden',
+              cell: (t) => t._count.contracts,
+            },
+          ]}
+          rowActions={(t) => [
+            { label: 'Editar', icon: Pencil, onSelect: () => openEdit(t) },
+            { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDeletingId(t.id) },
+          ]}
+          tableClassName="min-w-[400px]"
+          exportName="inquilinos"
+          exportColumns={[
+            ['Nombre', (t) => t.fullName],
+            ['Teléfono', (t) => formatPhoneXxxXxxXxxx(t.phone)],
+            ['Correo', (t) => t.email],
+            ['Domicilio', (t) => t.currentAddress],
+            ['Contrato', (t) => (t.lease ? CONTRACT_STATE_LABEL[t.lease.state] : 'Sin contrato')],
+            ['Inmueble', (t) => t.lease?.house],
+            ['Contratos', (t) => t._count.contracts],
+          ]}
+          empty={
+            <div className="flex flex-col items-center gap-4">
+              Agrega tu primer inquilino para comenzar
+              {newButton}
+            </div>
+          }
+        />
+      </div>
 
       <SlideSheet
         open={sheetOpen}
         onClose={closeSheet}
         title={editing ? 'Editar inquilino' : 'Nuevo inquilino'}
-        width={500}
+        description={editing ? editing.fullName : 'Su nombre aparece en el contrato'}
+        footerNote={editing ? undefined : 'Solo nombre y teléfono son obligatorios'}
+        width={640}
         footer={
-          <button
-            type="submit"
-            form="tenant-form"
-            disabled={isPending}
-            className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {isPending
-              ? 'Guardando…'
-              : editing
-                ? 'Guardar cambios'
-                : 'Crear inquilino'}
-          </button>
+          <>
+            <button type="button" onClick={closeSheet} className={cn(controlClass, 'max-md:hidden')}>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="tenant-form"
+              disabled={isPending}
+              className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {isPending
+                ? 'Guardando…'
+                : editing
+                  ? 'Guardar cambios'
+                  : 'Crear inquilino'}
+            </button>
+          </>
         }
       >
         <form
@@ -577,142 +588,20 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
           onSubmit={handleSubmit}
           className="space-y-4"
         >
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="Nombre completo" required>
-              <input
-                name="fullName"
-                type="text"
-                required
-                defaultValue={editing?.fullName}
-                className={f}
-                placeholder="Juan Pérez García"
-              />
-            </FormField>
-            <FormField label="Teléfono" required>
-              <PhoneInput
-                name="phone"
-                required
-                defaultValue={editing?.phone}
-                className={f}
-              />
-            </FormField>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="Fecha de nacimiento">
-              <input
-                name="dateOfBirth"
-                type="date"
-                defaultValue={toDateStr(editing?.dateOfBirth ?? null)}
-                className={f}
-              />
-            </FormField>
-            <FormField label="CURP / RFC">
-              <input
-                name="curpRfc"
-                type="text"
-                defaultValue={editing?.curpRfc ?? ''}
-                className={f}
-                placeholder="PEGJ900101…"
-              />
-            </FormField>
-          </div>
-
-          <FormField label="Correo electrónico">
-            <input
-              name="email"
-              type="email"
-              defaultValue={editing?.email ?? ''}
-              className={f}
-              placeholder="inquilino@correo.com"
-            />
-          </FormField>
-
-          <FormField label="Domicilio actual">
-            <input
-              name="currentAddress"
-              type="text"
-              defaultValue={editing?.currentAddress ?? ''}
-              className={f}
-              placeholder="Calle, número, colonia, ciudad"
-            />
-          </FormField>
-
-          <SectionDivider label="Contacto de emergencia" />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="Nombre">
-              <input
-                name="emergencyContactName"
-                type="text"
-                defaultValue={editing?.emergencyContactName ?? ''}
-                className={f}
-              />
-            </FormField>
-            <FormField label="Teléfono">
-              <PhoneInput
-                name="emergencyContactPhone"
-                defaultValue={editing?.emergencyContactPhone ?? ''}
-                className={f}
-              />
-            </FormField>
-          </div>
-
-          <SectionDivider label="Referencia personal" />
-          <div className="grid grid-cols-3 gap-3">
-            <FormField label="Nombre">
-              <input
-                name="referenceName"
-                type="text"
-                defaultValue={editing?.referenceName ?? ''}
-                className={f}
-              />
-            </FormField>
-            <FormField label="Teléfono">
-              <PhoneInput
-                name="referencePhone"
-                defaultValue={editing?.referencePhone ?? ''}
-                className={f}
-              />
-            </FormField>
-            <FormField label="Relación">
-              <input
-                name="referenceRelationship"
-                type="text"
-                defaultValue={editing?.referenceRelationship ?? ''}
-                className={f}
-                placeholder="Familiar…"
-              />
-            </FormField>
-          </div>
-
-          <SectionDivider label="Información laboral" />
-          <div className="grid grid-cols-3 gap-3">
-            <FormField label="Empleador">
-              <input
-                name="employerName"
-                type="text"
-                defaultValue={editing?.employerName ?? ''}
-                className={f}
-              />
-            </FormField>
-            <FormField label="Tel. empleador">
-              <PhoneInput
-                name="employerPhone"
-                defaultValue={editing?.employerPhone ?? ''}
-                className={f}
-              />
-            </FormField>
-            <FormField label="Ingreso mensual">
-              <input
-                name="monthlyIncome"
-                type="number"
-                step="0.01"
-                defaultValue={toNum(editing?.monthlyIncome ?? null)}
-                className={f}
-                placeholder="0.00"
-              />
-            </FormField>
-          </div>
+          <TenantFormFields
+            defaults={
+              editing
+                ? {
+                    ...editing,
+                    dateOfBirth: toDateStr(editing.dateOfBirth) ?? '',
+                    monthlyIncome: toNum(editing.monthlyIncome),
+                  }
+                : undefined
+            }
+            others={tenants
+              .filter((t) => t.id !== editing?.id)
+              .map((t) => ({ name: t.fullName, phone: t.phone }))}
+          />
         </form>
       </SlideSheet>
 
@@ -735,7 +624,7 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700"
+              className="bg-crit text-white hover:bg-[#991B1B]"
             >
               Eliminar
             </AlertDialogAction>

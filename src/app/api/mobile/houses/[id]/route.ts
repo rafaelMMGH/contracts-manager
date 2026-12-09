@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMobileUserId, unauthorized, notFound } from '@/lib/mobileAuth'
+import { requireZipCode } from '@/lib/addressSuggestion'
 import { prisma } from '@/lib/prisma'
 import { HouseStatus, PropertyType } from '@prisma/client'
 import {
@@ -65,6 +66,7 @@ export async function PUT(
   }
 
   try {
+    const zipCode = requireZipCode(body.zipCode)
     const { latitude, longitude } = validateCoords(
       parseLatitude(body.latitude),
       parseLongitude(body.longitude)
@@ -82,7 +84,7 @@ export async function PUT(
         colony: body.colony as string,
         city: body.city as string,
         state: body.state as string,
-        zipCode: body.zipCode as string,
+        zipCode,
         latitude,
         longitude,
         propertyType: body.propertyType as PropertyType,

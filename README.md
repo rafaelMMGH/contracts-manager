@@ -18,7 +18,7 @@ A rental management app for the Mexican market, with a Spanish UI. Property mana
 | `/login` | Email and password access |
 | `/` | KPIs, recent activity, properties, and leases that need attention: overdue, expiring within 60 days, unsigned, or missing |
 | `/contracts` | All leases, filtered by urgency or owner, plus history |
-| `/contracts/[id]/pdf` | Lease document |
+| `/api/contracts/[id]/pdf` | Lease PDF, opened in a new tab |
 | `/houses`, `/houses/[id]` | Property list and detail, where contracts are also managed |
 | `/tenants`, `/owners` | Lists, with create and edit |
 | `/api/mobile/*` | JWT API for the planned iOS app; turned off for now (`MOBILE_API_ENABLED` in `src/lib/mobileAuth.ts`) |

@@ -93,14 +93,14 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
       kind: 'tenant' as const,
       label: t.fullName,
       detail: t.phone,
-      href: `/tenants/${t.id}/edit`,
+      href: `/tenants?editar=${t.id}`,
     })),
     ...owners.map((o) => ({
       id: o.id,
       kind: 'owner' as const,
       label: o.name,
       detail: o.phone,
-      href: `/owners/${o.id}/edit`,
+      href: `/owners?editar=${o.id}`,
     })),
   ]
 }

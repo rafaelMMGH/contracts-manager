@@ -29,7 +29,7 @@ import {
 } from "./searchCore";
 
 /**
- * One command list for both search surfaces (home search bar and ⌘K palette):
+ * One command list for both search surfaces (top bar search and ⌘K palette):
  * create / go-to commands, record search, and the two-step "Nuevo contrato".
  */
 
@@ -239,14 +239,14 @@ export const Kbd = ({ children }: { children: React.ReactNode }) => (
 
 const noopSubscribe = () => () => {};
 
-/** "⌘K" on Apple platforms, "Ctrl K" elsewhere. */
+/** "⌘ + k" on Apple platforms, "Ctrl + k" elsewhere. */
 export function useShortcutLabel() {
   const mac = useSyncExternalStore(
     noopSubscribe,
     () => /Mac|iPhone|iPad/.test(navigator.platform),
     () => true,
   );
-  return mac ? "⌘K" : "Ctrl K";
+  return mac ? "⌘ + k" : "Ctrl + k";
 }
 
 /** Scope chips, or the "Nuevo contrato ×" pill while picking a property. */
@@ -260,7 +260,7 @@ export function CommandScopes({
   if (list.picking) {
     return (
       <div className="flex items-center gap-1 px-1.5 pt-1.5">
-        <span className="inline-flex h-7 items-center gap-1 rounded-full bg-text-primary pl-2.5 pr-1 text-[12.5px] font-medium text-white">
+        <span className="inline-flex h-7 items-center gap-1 rounded-full bg-brand-50 pl-2.5 pr-1 text-[12.5px] font-medium text-brand-600">
           Nuevo contrato
           <button
             type="button"
@@ -270,7 +270,7 @@ export function CommandScopes({
               list.cancelPicking();
               onRefocus();
             }}
-            className="flex size-5 items-center justify-center rounded-full hover:bg-white/20"
+            className="flex size-5 items-center justify-center rounded-full hover:bg-brand-600/10"
           >
             <X className="size-3" strokeWidth={2.4} aria-hidden />
           </button>
@@ -322,7 +322,7 @@ export function CommandScopes({
           className={cn(
             "h-7 rounded-full px-2.5 text-[12.5px] transition-colors",
             list.scope === s.id
-              ? "bg-text-primary font-medium text-white"
+              ? "bg-brand-50 font-medium text-brand-600"
               : "text-text-secondary hover:bg-black/[0.05]",
           )}
         >

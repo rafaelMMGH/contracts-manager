@@ -37,6 +37,23 @@ export function leaseEnd(start: Date, months: number): Date {
   return new Date(Math.min(dayBefore, monthEnd))
 }
 
+/** Whole months from `from` to `to`. */
+export function monthsBetween(from: Date, to: Date) {
+  let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth())
+  if (to.getUTCDate() < from.getUTCDate()) months -= 1
+  return months
+}
+
+/** "Quedan 5 meses", "Quedan 12 días", "Termina hoy". */
+export function remainingLabel(today: Date, end: Date) {
+  const days = daysUntil(end, today)
+  if (days <= 0) return 'Termina hoy'
+  if (days === 1) return 'Termina mañana'
+  if (days < 31) return `Quedan ${days} días`
+  const months = Math.max(1, monthsBetween(today, end))
+  return months === 1 ? 'Queda 1 mes' : `Quedan ${months} meses`
+}
+
 type Term = {
   startDate: Date
   expirationDate: Date
@@ -70,6 +87,18 @@ export function leasesOverlap(a: Term, b: Term): boolean {
   const [endA, endB] = [lastOccupiedDay(a), lastOccupiedDay(b)]
   if (endA < a.startDate || endB < b.startDate) return false
   return a.startDate <= endB && b.startDate <= endA
+}
+
+type Signable = LeaseLike & Term
+
+/** The signed lease a draft clashes with. Until its dates change, the draft can't be signed. */
+export function blockingLease<T extends Signable>(draft: T, all: T[]): T | undefined {
+  return all.find((o) => o.id !== draft.id && o.status !== 'DRAFT' && leasesOverlap(draft, o))
+}
+
+/** Drafts that can't be signed any more once `lease` is. */
+export function draftsReplacedBy<T extends Signable>(lease: T, all: T[]): T[] {
+  return all.filter((o) => o.id !== lease.id && o.status === 'DRAFT' && leasesOverlap(lease, o))
 }
 
 /**

@@ -6,8 +6,10 @@ import { toast } from 'sonner'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
 import OutsideChiapasNotice from '@/components/leases/OutsideChiapasNotice'
 import SlideSheet from '@/components/SlideSheet'
+import { controlClass } from '@/components/desktop/TablePage'
 import ContractFormFields from '@/app/(dashboard)/contracts/ContractFormFields'
 import { createDraft, saveLeaseTerms } from '@/app/(dashboard)/contracts/actions'
+import { openContractPdf } from '@/lib/openContractPdf'
 import { notify } from '@/lib/toast'
 import { DAY_MS, leaseEnd, leaseToday } from '@/lib/leaseRules'
 import { cn } from '@/lib/utils'
@@ -27,6 +29,12 @@ const SUBMIT: Record<ContractSheetMode, string> = {
   renew: 'Guardar borrador',
   edit: 'Guardar cambios',
   create: 'Guardar borrador',
+}
+
+const DESCRIPTION: Record<ContractSheetMode, string> = {
+  renew: 'Mismas condiciones, empezando al terminar el anterior',
+  edit: 'Corrige los datos antes de firmarlo',
+  create: 'Guárdalo, imprime el PDF y fírmalo',
 }
 
 /** Quick rent changes on renewal, relative to the previous rent. */
@@ -76,7 +84,7 @@ function Outcome({
       : 0
 
   return (
-    <div className="space-y-3 rounded-[10px] bg-black/[0.035] px-4 py-3">
+    <div className="space-y-3 rounded-xl bg-black/[0.035] p-4">
       <div aria-live="polite">
         <p className="text-[12px] text-text-muted">
           {mode === 'edit' ? 'Contrato' : 'Nuevo contrato'} · {draft.months}{' '}
@@ -135,24 +143,31 @@ function Outcome({
 }
 
 /**
- * Web home: renew, edit or create a contract from the Vencimientos queue
- * without leaving the page. Same form and actions as the house detail.
+ * Renew, edit or create a contract, from the home queue or the property page,
+ * without leaving either.
  */
 export default function ContractSheet({
   state,
   tenants,
   onClose,
+  onEdited,
 }: {
+  /** Keep it stable between renders: a new object reads the form again. */
   state: ContractSheetState
   tenants: { id: string; fullName: string }[]
   onClose: () => void
+  /** After saving an edit, instead of the toast. */
+  onEdited?: () => void
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const mode = state?.mode ?? 'create'
-  const contract = state?.contract
+  // The last one stays while the mobile drawer slides away.
+  const [shown, setShown] = useState(state)
+  if (state && state !== shown) setShown(state)
+  const mode = shown?.mode ?? 'create'
+  const contract = shown?.contract
   const previousRent = Number(contract?.renew?.rentPrice ?? 0) || null
 
   const who = contract?.tenantName ?? contract?.houseLabel
@@ -187,7 +202,8 @@ export default function ContractSheet({
           return
         }
         if (editing) {
-          notify.updated('Contrato')
+          if (onEdited) onEdited()
+          else notify.updated('Contrato')
         } else {
           const { id } = result
           // Next real-world step: the document to sign.
@@ -195,7 +211,7 @@ export default function ContractSheet({
             mode === 'renew' ? `Renovación de ${who} en borrador` : 'Borrador guardado',
             {
               description: 'Imprime el PDF y, ya firmado, márcalo como firmado.',
-              action: { label: 'Ver PDF', onClick: () => router.push(`/contracts/${id}/pdf`) },
+              action: { label: 'Ver PDF', onClick: () => openContractPdf(id) },
               duration: 10000,
             }
           )
@@ -213,13 +229,15 @@ export default function ContractSheet({
       open={state !== null}
       onClose={onClose}
       title={title}
-      width={480}
+      description={DESCRIPTION[mode]}
+      footerNote={mode === 'edit' ? 'El PDF usará estos datos' : 'Queda en borrador hasta que lo firmes'}
+      width={640}
       footer={
         <>
           <button
             type="button"
             onClick={onClose}
-            className="h-9 rounded-lg px-3 text-[13px] font-medium text-text-secondary transition-colors hover:bg-black/[0.05] hover:text-text-primary"
+            className={cn(controlClass, 'max-md:hidden')}
           >
             Cancelar
           </button>
@@ -227,7 +245,7 @@ export default function ContractSheet({
             type="submit"
             form={FORM_ID}
             disabled={pending}
-            className="btn-primary h-9 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? 'Guardando…' : SUBMIT[mode]}
           </button>
@@ -245,17 +263,9 @@ export default function ContractSheet({
           onChange={sync}
           className="space-y-4"
         >
-          {mode === 'renew' ? (
-            <p className="text-[13px] text-text-secondary">
-              Se crea un borrador con las mismas condiciones, empezando al terminar el
-              anterior. No cuenta hasta que lo marques como firmado.
-            </p>
-          ) : null}
           <OutsideChiapasNotice state={contract.houseState} />
-          <Outcome mode={mode} draft={draft} saved={contract.edit} previousRent={previousRent} onAdjust={adjust} />
           <ContractFormFields
-            lockedHouseId={contract.houseId}
-            houses={[{ id: contract.houseId, label: contract.houseLabel }]}
+            house={{ id: contract.houseId, label: contract.houseLabel }}
             tenants={tenants}
             defaults={
               mode === 'edit'
@@ -265,6 +275,7 @@ export default function ContractSheet({
                   : undefined
             }
           />
+          <Outcome mode={mode} draft={draft} saved={contract.edit} previousRent={previousRent} onAdjust={adjust} />
         </form>
       ) : null}
     </SlideSheet>

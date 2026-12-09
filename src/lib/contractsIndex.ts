@@ -8,6 +8,7 @@ export const CONTRACT_BANDS: ContractBand[] = ['expired', 'd15', 'd30', 'd60', '
 export type ContractRow = {
   id: string
   houseId: string
+  tenantId: string
   tenant: string
   house: string
   ownerId: string
@@ -45,6 +46,7 @@ export async function getContractsIndex(userId: string) {
         return {
           id: c.id,
           houseId: h.id,
+          tenantId: c.tenantId,
           tenant: c.tenant.fullName,
           house: h.label,
           ownerId: h.owner.id,

@@ -12,19 +12,12 @@ import {
   useCommandList,
   type CommandRow,
 } from './commands'
-import { HOME_SEARCH_INPUT_ID, HOME_SEARCH_OPEN } from './HomeSearch'
-
-export const OPEN_COMMAND_PALETTE = 'open-command-palette'
-
-/** Open search from anywhere (e.g. the header "Buscar" button). */
-export function openCommandPalette() {
-  window.dispatchEvent(new Event(OPEN_COMMAND_PALETTE))
-}
+import { HOME_SEARCH_OPEN, getReachableSearchInput } from './HomeSearch'
 
 /**
- * ⌘K / Ctrl+K search. On the home page the home search bar is the one search
- * surface, so the shortcut focuses it; elsewhere this dialog opens with the
- * same commands and results.
+ * ⌘K / Ctrl+K search. The shortcut focuses the top bar search; when that is
+ * hidden (mobile widths) or covered by a modal, this dialog opens instead with
+ * the same commands and results.
  */
 export default function CommandPalette() {
   const router = useRouter()
@@ -41,10 +34,10 @@ export default function CommandPalette() {
   const show = useCallback(
     (next: boolean) => {
       if (next && !openRef.current) {
-        const home = document.getElementById(HOME_SEARCH_INPUT_ID)
-        if (home) {
-          home.focus()
-          home.dispatchEvent(new Event(HOME_SEARCH_OPEN))
+        const input = getReachableSearchInput()
+        if (input) {
+          input.focus()
+          input.dispatchEvent(new Event(HOME_SEARCH_OPEN))
           return
         }
         reset()
@@ -61,13 +54,8 @@ export default function CommandPalette() {
         show(!openRef.current)
       }
     }
-    const onOpen = () => show(true)
     window.addEventListener('keydown', onKey)
-    window.addEventListener(OPEN_COMMAND_PALETTE, onOpen)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener(OPEN_COMMAND_PALETTE, onOpen)
-    }
+    return () => window.removeEventListener('keydown', onKey)
   }, [show])
 
   const choose = (row: CommandRow | undefined) => {

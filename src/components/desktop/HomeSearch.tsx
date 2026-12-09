@@ -10,13 +10,25 @@ import {
   CommandScopes,
   Kbd,
   useCommandList,
+  useShortcutLabel,
   type CommandRow,
 } from "./commands";
 
-/** The ⌘K palette focuses this input instead of opening when it exists (home only). */
-export const HOME_SEARCH_INPUT_ID = "home-search-input";
+const HOME_SEARCH_INPUT_ID = "home-search-input";
 /** Dispatched on the input by ⌘K and "/" to focus it with the list open. */
 export const HOME_SEARCH_OPEN = "home-search-open";
+
+/**
+ * The search input, or null when the user can't reach it: the top bar is hidden
+ * (mobile widths) or a modal or sheet covers it.
+ */
+export function getReachableSearchInput() {
+  const input = document.getElementById(HOME_SEARCH_INPUT_ID);
+  if (!input) return null;
+  const { left, top, width, height } = input.getBoundingClientRect();
+  const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+  return hit === input ? input : null;
+}
 
 function isTypingTarget(el: EventTarget | null) {
   return (
@@ -27,8 +39,8 @@ function isTypingTarget(el: EventTarget | null) {
 }
 
 /**
- * Home search, in the top bar on "/": one 36px field; scopes, commands and results open below it.
- * Press "/" (or ⌘K on the home page) to focus it.
+ * Top bar search, on every page: one 36px field; scopes, commands and results open below it.
+ * Press "/" or ⌘K to focus it.
  */
 export default function HomeSearch() {
   const router = useRouter();
@@ -36,12 +48,14 @@ export default function HomeSearch() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const list = useCommandList(open);
+  const shortcut = useShortcutLabel();
   const { query, setQuery, picking, flat, active } = list;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || isTypingTarget(e.target))
         return;
+      if (!getReachableSearchInput()) return;
       e.preventDefault();
       inputRef.current?.focus();
       setOpen(true);
@@ -66,6 +80,8 @@ export default function HomeSearch() {
     if (!href) return; // "Nuevo contrato" switched the list; focus stays in the input.
     setOpen(false);
     list.reset();
+    // The top bar stays mounted across pages, so let go of focus.
+    inputRef.current?.blur();
     router.push(href);
   };
 
@@ -147,7 +163,7 @@ export default function HomeSearch() {
           }
           className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[13.5px] text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-0"
         />
-        {!open ? <Kbd>⌘ + k</Kbd> : null}
+        {!open ? <Kbd>{shortcut}</Kbd> : null}
       </div>
 
       {open ? (

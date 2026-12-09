@@ -1,6 +1,7 @@
 'use client'
 
-import { Children, cloneElement, isValidElement, useId, useState } from 'react'
+import { useState } from 'react'
+import { ChoicePills, FormField, InitialsTile } from '@/components/SheetForm'
 
 type HouseOption = {
   id: string
@@ -28,60 +29,16 @@ export type ContractFormDefaults = {
 }
 
 type ContractFormFieldsProps = {
-  houses: HouseOption[]
+  /** A contract is always made from its property, so the property is fixed. */
+  house: HouseOption
   tenants: TenantOption[]
   defaults?: ContractFormDefaults
-  /** When set, inmueble is fixed (hidden input + disabled select). */
-  lockedHouseId?: string
-  showStatus?: boolean
-}
-
-/**
- * The label wraps its control, so every field has an accessible name; the hint
- * is linked with aria-describedby.
- */
-function FormField({
-  label,
-  required,
-  hint,
-  children,
-}: {
-  label: string
-  required?: boolean
-  hint?: string
-  children: React.ReactNode
-}) {
-  const hintId = useId()
-  const control = hint
-    ? Children.map(children, (child) =>
-        isValidElement<{ 'aria-describedby'?: string }>(child)
-          ? cloneElement(child, { 'aria-describedby': hintId })
-          : child
-      )
-    : children
-  return (
-    <div className="space-y-1">
-      <label className="block space-y-1">
-        <span className="block text-[11px] font-medium tracking-wide text-[#64748b] md:text-[12px] md:tracking-normal md:text-text-secondary">
-          {label}
-          {required ? (
-            <span className="ml-0.5 text-brand-500 md:text-brand-600" aria-hidden>
-              *
-            </span>
-          ) : null}
-        </span>
-        {control}
-      </label>
-      {hint ? (
-        <p id={hintId} className="text-[10px] text-[#94a3b8] md:text-[12px] md:text-text-muted">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  )
 }
 
 const f = 'field-input'
+const fSelect = 'field-input field-select'
+
+const TERMS = ['3', '6', '12'].map((value) => ({ value, label: `${value} meses` }))
 
 /** Local calendar YYYY-MM-DD (avoids UTC day shift). */
 export function todayDateStr() {
@@ -99,77 +56,30 @@ export function dayFromDateStr(dateStr: string) {
   return Number.isFinite(day) && day >= 1 && day <= 31 ? day : 1
 }
 
-export default function ContractFormFields({
-  houses,
-  tenants,
-  defaults = {},
-  lockedHouseId,
-  showStatus = false,
-}: ContractFormFieldsProps) {
-  const initialStart =
-    defaults.startDate ?? (showStatus ? undefined : todayDateStr())
-  const [startDate, setStartDate] = useState(initialStart ?? todayDateStr())
-  const [payDay, setPayDay] = useState(() => {
-    if (defaults.startDateDay != null && defaults.startDateDay !== '') {
-      return String(defaults.startDateDay)
-    }
-    return String(dayFromDateStr(initialStart ?? todayDateStr()))
-  })
-
-  const houseId = lockedHouseId ?? defaults.houseId ?? ''
-
-  function handleStartDateChange(value: string) {
-    setStartDate(value)
-    setPayDay(String(dayFromDateStr(value)))
-  }
+export default function ContractFormFields({ house, tenants, defaults = {} }: ContractFormFieldsProps) {
+  const [tenantId, setTenantId] = useState(defaults.tenantId ?? '')
+  const [startDate, setStartDate] = useState(defaults.startDate ?? todayDateStr())
+  const [payDay, setPayDay] = useState(() =>
+    defaults.startDateDay != null && defaults.startDateDay !== ''
+      ? String(defaults.startDateDay)
+      : String(dayFromDateStr(startDate))
+  )
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4">
-        <FormField label="Inmueble" required>
-          {lockedHouseId ? (
-            <>
-              <input type="hidden" name="houseId" value={lockedHouseId} />
-              <select
-                disabled
-                value={lockedHouseId}
-                className={`${f} opacity-70`}
-                aria-readonly="true"
-              >
-                {houses.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.label}
-                  </option>
-                ))}
-              </select>
-            </>
-          ) : (
-            <select
-              name="houseId"
-              required
-              defaultValue={houseId}
-              className={f}
-            >
-              <option value="" disabled>
-                Selecciona
-              </option>
-              {houses.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
-        <FormField label="Inquilino" required>
+      <div className="flex items-center gap-3">
+        <input type="hidden" name="houseId" value={house.id} />
+        <InitialsTile name={tenants.find((t) => t.id === tenantId)?.fullName ?? ''} />
+        <FormField label="Inquilino" required className="min-w-0 flex-1">
           <select
             name="tenantId"
             required
-            defaultValue={defaults.tenantId ?? ''}
-            className={f}
+            value={tenantId}
+            onChange={(e) => setTenantId(e.target.value)}
+            className={fSelect}
           >
             <option value="" disabled>
-              Selecciona
+              Selecciona un inquilino
             </option>
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>
@@ -180,7 +90,45 @@ export default function ContractFormFields({
         </FormField>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-x-3 gap-y-4 md:grid-cols-2">
+        <FormField label="Inmueble">
+          <input type="text" readOnly tabIndex={-1} value={house.label} className={`${f} text-text-secondary`} />
+        </FormField>
+        <ChoicePills
+          label="Plazo"
+          name="deadline"
+          options={TERMS}
+          defaultValue={String(defaults.deadline ?? '6')}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+        <FormField label="Fecha de inicio" required>
+          <input
+            name="startDate"
+            type="date"
+            required
+            value={startDate}
+            onChange={(e) => {
+              setStartDate(e.target.value)
+              setPayDay(String(dayFromDateStr(e.target.value)))
+            }}
+            className={f}
+          />
+        </FormField>
+        <FormField label="Día de pago" required hint="Sigue a la fecha de inicio; puedes cambiarlo">
+          <input
+            name="startDateDay"
+            type="number"
+            min={1}
+            max={31}
+            required
+            value={payDay}
+            onChange={(e) => setPayDay(e.target.value)}
+            className={f}
+            placeholder="1"
+          />
+        </FormField>
         <FormField label="Renta mensual (MXN)" required>
           <input
             name="rentPrice"
@@ -205,49 +153,7 @@ export default function ContractFormFields({
         </FormField>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <FormField label="Fecha de inicio" required>
-          <input
-            name="startDate"
-            type="date"
-            required
-            value={startDate}
-            onChange={(e) => handleStartDateChange(e.target.value)}
-            className={f}
-          />
-        </FormField>
-        <FormField
-          label="Día de pago"
-          required
-          hint="Se sincroniza con la fecha de inicio; puedes cambiarlo"
-        >
-          <input
-            name="startDateDay"
-            type="number"
-            min={1}
-            max={31}
-            required
-            value={payDay}
-            onChange={(e) => setPayDay(e.target.value)}
-            className={f}
-            placeholder="1"
-          />
-        </FormField>
-        <FormField label="Plazo" required>
-          <select
-            name="deadline"
-            required
-            defaultValue={String(defaults.deadline ?? '6')}
-            className={f}
-          >
-            <option value="3">3 meses</option>
-            <option value="6">6 meses</option>
-            <option value="12">12 meses</option>
-          </select>
-        </FormField>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-x-3 border-t border-black/[0.06] pt-4">
         <FormField label="Testigo 1" required>
           <input
             name="witnessName"
@@ -269,19 +175,6 @@ export default function ContractFormFields({
           />
         </FormField>
       </div>
-
-      {showStatus ? (
-        <FormField label="Estado">
-          <select
-            name="status"
-            required
-            defaultValue={defaults.status ?? 'ACTIVE'}
-            className={f}
-          >
-            <option value="ACTIVE">Activo</option>
-          </select>
-        </FormField>
-      ) : null}
     </>
   )
 }

@@ -109,7 +109,7 @@ function DropdownMenuItem({
         "data-[variant=destructive]:focus:bg-crit/10 data-[variant=destructive]:focus:text-crit",
         "data-disabled:pointer-events-none data-disabled:opacity-40",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
-        "[&_svg]:text-brand-500 data-[variant=destructive]:[&_svg]:text-crit",
+        variant === "destructive" ? "[&_svg]:text-crit" : "[&_svg]:text-brand-500",
         className
       )}
       {...props}

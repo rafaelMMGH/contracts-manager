@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import HouseImageGallery from './HouseImageGallery'
 import HouseLocationField from './HouseLocationField'
+import { ChoicePills, FormField, NextSteps } from '@/components/SheetForm'
+import { suggestAddress, type KnownAddress } from '@/lib/addressSuggestion'
 import type { HouseImageItem } from '@/lib/houseImages'
+import { cn } from '@/lib/utils'
 
 type OwnerOption = {
   id: string
@@ -63,30 +66,24 @@ const MEXICAN_STATES = [
   'Zacatecas',
 ] as const
 
-function FormField({
-  label,
-  required,
-  hint,
-  children,
-}: {
-  label: string
-  required?: boolean
-  hint?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="space-y-1">
-      <label className="block text-[11px] font-medium tracking-wide text-[#64748b]">
-        {label}
-        {required ? <span className="ml-0.5 text-brand-500">*</span> : null}
-      </label>
-      {children}
-      {hint ? <p className="text-[10px] text-[#94a3b8]">{hint}</p> : null}
-    </div>
-  )
-}
-
 const f = 'field-input'
+const fSelect = 'field-input field-select'
+
+const PROPERTY_TYPES = [
+  { value: 'RESIDENTIAL', label: 'Casa Habitación' },
+  { value: 'COMMERCIAL', label: 'Comercio' },
+]
+
+const DEFAULT_CITY = 'Tuxtla Gutiérrez'
+const DEFAULT_STATE = 'Chiapas'
+
+type SuggestedField = 'city' | 'state' | 'zipCode'
+
+/** Footer line beside the save button: what is missing, or what saving does. */
+export function houseFormNote(canSubmit: boolean, isNew: boolean) {
+  if (!canSubmit) return 'Falta confirmar la ubicación en el mapa'
+  return isNew ? 'Se guarda como Disponible' : undefined
+}
 
 type HouseFormFieldsProps = {
   owners: OwnerOption[]
@@ -98,6 +95,8 @@ type HouseFormFieldsProps = {
    * When false, user may pick Disponible | Mantenimiento.
    */
   hasContract?: boolean
+  /** Create only: registered properties, to fill city, state and C.P. from a known colonia. */
+  knownAddresses?: KnownAddress[]
   /** False when location is missing or address changed without confirming pin. */
   onCanSubmitChange?: (canSubmit: boolean) => void
 }
@@ -107,9 +106,10 @@ export default function HouseFormFields({
   defaults = {},
   showStatus = false,
   hasContract = false,
+  knownAddresses,
   onCanSubmitChange,
 }: HouseFormFieldsProps) {
-  const defaultState = defaults.state ?? 'Chiapas'
+  const defaultState = defaults.state ?? DEFAULT_STATE
 
   const baselineAddress = useRef({
     street: defaults.street ?? '',
@@ -120,12 +120,42 @@ export default function HouseFormFields({
   const [street, setStreet] = useState(defaults.street ?? '')
   const [number, setNumber] = useState(defaults.number ?? '')
   const [colony, setColony] = useState(defaults.colony ?? '')
-  const [city, setCity] = useState(defaults.city ?? 'Tuxtla Gutiérrez')
+  const [city, setCity] = useState(defaults.city ?? DEFAULT_CITY)
   const [state, setState] = useState(
     (MEXICAN_STATES as readonly string[]).includes(defaultState)
       ? defaultState
-      : 'Chiapas'
+      : DEFAULT_STATE
   )
+
+  const [zipCode, setZipCode] = useState(defaults.zipCode ?? '')
+
+  // Fields the person edited are theirs: a suggestion never overwrites them.
+  const [touched, setTouched] = useState<Partial<Record<SuggestedField, boolean>>>({})
+  const [suggestion, setSuggestion] = useState<KnownAddress | null>(null)
+  const isSuggested = (field: SuggestedField) => suggestion !== null && !touched[field]
+  const touch = (field: SuggestedField) => setTouched((t) => ({ ...t, [field]: true }))
+
+  function applySuggestion() {
+    if (!knownAddresses || suggestion || touched.zipCode) return
+    const match = suggestAddress(knownAddresses, colony, {
+      city: touched.city ? city : undefined,
+      state: touched.state ? state : undefined,
+    })
+    if (!match) return
+    setSuggestion(match)
+    setZipCode(match.zipCode)
+    if (!touched.city) setCity(match.city)
+    if (!touched.state) setState(match.state)
+  }
+
+  /** The colonia changed, so what came from the old one no longer holds. */
+  function dropSuggestion() {
+    if (!suggestion) return
+    setSuggestion(null)
+    if (!touched.zipCode) setZipCode('')
+    if (!touched.city) setCity(DEFAULT_CITY)
+    if (!touched.state) setState(DEFAULT_STATE)
+  }
 
   const [locationStale, setLocationStale] = useState(false)
   const [hasCoords, setHasCoords] = useState(
@@ -181,55 +211,101 @@ export default function HouseFormFields({
 
   return (
     <>
-      <FormField label="Propietario" required>
-        <select
-          name="ownerId"
-          required
-          defaultValue={defaults.ownerId ?? ''}
-          className={f}
-        >
-          <option value="" disabled>
-            Selecciona un propietario
-          </option>
-          {owners.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.name}
-            </option>
-          ))}
-        </select>
-      </FormField>
-
-      <FormField label="Nombre del inmueble" required>
-        <input
-          name="name"
-          type="text"
-          required
-          defaultValue={defaults.name ?? ''}
-          className={f}
-          placeholder="Casa Centro, Local Reforma…"
-        />
-      </FormField>
-
-      <div className="space-y-4 border-t border-black/[0.06] pt-4">
-        <HouseImageGallery initialImages={defaults.images ?? []} />
-
-        <FormField label="Calle" required>
+      <HouseImageGallery initialImages={defaults.images ?? []}>
+        <FormField label="Nombre del inmueble" required>
           <input
-            name="street"
+            name="name"
             type="text"
             required
-            value={street}
-            onChange={(e) => {
-              const v = e.target.value
-              setStreet(v)
-              markAddressDirty({ street: v })
-            }}
+            defaultValue={defaults.name ?? ''}
             className={f}
-            placeholder="Av. Central"
+            placeholder="Casa Centro, Local Reforma…"
           />
         </FormField>
+      </HouseImageGallery>
 
-        <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-x-3 gap-y-4 md:grid-cols-2">
+        <FormField label="Propietario" required>
+          <select
+            name="ownerId"
+            required
+            defaultValue={defaults.ownerId ?? ''}
+            className={fSelect}
+          >
+            <option value="" disabled>
+              Selecciona un propietario
+            </option>
+            {owners.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+
+        <ChoicePills
+          label="Tipo de inmueble"
+          name="propertyType"
+          options={PROPERTY_TYPES}
+          defaultValue={defaults.propertyType ?? 'RESIDENTIAL'}
+        />
+      </div>
+
+      {showStatus ? (
+        <FormField
+          label="Estado del inmueble"
+          required
+          hint={
+            hasContract
+              ? 'Lo define el contrato (Rentado). Termina el contrato para cambiarlo.'
+              : 'Disponible o Mantenimiento. Rentado lo asigna el sistema al firmar un contrato.'
+          }
+        >
+          {hasContract ? (
+            <>
+              <input type="hidden" name="status" value="RENTED" />
+              <select
+                disabled
+                value="RENTED"
+                className={`${fSelect} opacity-70`}
+                aria-readonly="true"
+              >
+                <option value="RENTED">Rentado</option>
+              </select>
+            </>
+          ) : (
+            <select
+              name="status"
+              required
+              defaultValue={defaults.status === 'MAINTENANCE' ? 'MAINTENANCE' : 'AVAILABLE'}
+              className={fSelect}
+            >
+              <option value="AVAILABLE">Disponible</option>
+              <option value="MAINTENANCE">Mantenimiento</option>
+            </select>
+          )}
+        </FormField>
+      ) : (
+        <input type="hidden" name="status" value="AVAILABLE" />
+      )}
+
+      <div className="space-y-4 border-t border-black/[0.06] pt-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+          <FormField label="Calle" required>
+            <input
+              name="street"
+              type="text"
+              required
+              value={street}
+              onChange={(e) => {
+                const v = e.target.value
+                setStreet(v)
+                markAddressDirty({ street: v })
+              }}
+              className={f}
+              placeholder="Av. Central"
+            />
+          </FormField>
           <FormField label="Número" required>
             <input
               name="number"
@@ -255,22 +331,45 @@ export default function HouseFormFields({
                 const v = e.target.value
                 setColony(v)
                 markAddressDirty({ colony: v })
+                dropSuggestion()
               }}
+              onBlur={applySuggestion}
               className={f}
               placeholder="Centro"
             />
           </FormField>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            label="Código postal"
+            required
+            hint={isSuggested('zipCode') ? `Igual que ${suggestion?.label}` : undefined}
+          >
+            <input
+              name="zipCode"
+              type="text"
+              inputMode="numeric"
+              required
+              pattern="[0-9]{5}"
+              title="El código postal tiene 5 dígitos"
+              value={zipCode}
+              onChange={(e) => {
+                setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))
+                touch('zipCode')
+              }}
+              className={cn(f, isSuggested('zipCode') && 'field-autofilled')}
+              placeholder="29000"
+            />
+          </FormField>
           <FormField label="Ciudad" required>
             <input
               name="city"
               type="text"
               required
               value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className={f}
+              onChange={(e) => {
+                setCity(e.target.value)
+                touch('city')
+              }}
+              className={cn(f, isSuggested('city') && 'field-autofilled')}
             />
           </FormField>
           <FormField label="Estado" required>
@@ -278,8 +377,11 @@ export default function HouseFormFields({
               name="state"
               required
               value={state}
-              onChange={(e) => setState(e.target.value)}
-              className={f}
+              onChange={(e) => {
+                setState(e.target.value)
+                touch('state')
+              }}
+              className={cn(fSelect, isSuggested('state') && 'field-autofilled')}
             >
               {MEXICAN_STATES.map((s) => (
                 <option key={s} value={s}>
@@ -300,98 +402,23 @@ export default function HouseFormFields({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <FormField label="Código postal" required>
-          <input
-            name="zipCode"
-            type="text"
-            required
-            defaultValue={defaults.zipCode}
-            className={f}
-            placeholder="29000"
-          />
-        </FormField>
-      </div>
+      <FormField label="Notas">
+        <textarea
+          name="notes"
+          rows={2}
+          defaultValue={defaults.notes ?? ''}
+          className={f}
+          placeholder="Observaciones…"
+        />
+      </FormField>
 
-      <div className="mt-2 space-y-4 border-t border-black/[0.06] pt-4">
-        {showStatus ? (
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="Tipo de inmueble" required>
-              <select
-                name="propertyType"
-                required
-                defaultValue={defaults.propertyType ?? 'RESIDENTIAL'}
-                className={f}
-              >
-                <option value="RESIDENTIAL">Casa Habitación</option>
-                <option value="COMMERCIAL">Comercio</option>
-              </select>
-            </FormField>
-            <FormField
-              label="Estado del inmueble"
-              required
-              hint={
-                hasContract
-                  ? 'Lo define el contrato (Rentado). Termina el contrato para cambiarlo.'
-                  : 'Disponible o Mantenimiento. Rentado lo asigna el sistema al firmar un contrato.'
-              }
-            >
-              {hasContract ? (
-                <>
-                  <input type="hidden" name="status" value="RENTED" />
-                  <select
-                    disabled
-                    value="RENTED"
-                    className={`${f} opacity-70`}
-                    aria-readonly="true"
-                  >
-                    <option value="RENTED">Rentado</option>
-                  </select>
-                </>
-              ) : (
-                <select
-                  name="status"
-                  required
-                  defaultValue={
-                    defaults.status === 'MAINTENANCE'
-                      ? 'MAINTENANCE'
-                      : 'AVAILABLE'
-                  }
-                  className={f}
-                >
-                  <option value="AVAILABLE">Disponible</option>
-                  <option value="MAINTENANCE">Mantenimiento</option>
-                </select>
-              )}
-            </FormField>
-          </div>
-        ) : (
-          <>
-            <FormField label="Tipo de inmueble" required>
-              <select
-                name="propertyType"
-                required
-                defaultValue={defaults.propertyType ?? 'RESIDENTIAL'}
-                className={f}
-              >
-                <option value="RESIDENTIAL">Casa Habitación</option>
-                <option value="COMMERCIAL">Comercio</option>
-              </select>
-            </FormField>
-            <input type="hidden" name="status" value="AVAILABLE" />
-          </>
-        )}
-
-        <FormField label="Notas">
-          <textarea
-            name="notes"
-            rows={2}
-            defaultValue={defaults.notes ?? ''}
-            className={f}
-            placeholder="Observaciones…"
-          />
-        </FormField>
-      </div>
+      {showStatus ? null : (
+        <NextSteps
+          title="Después, su primer contrato"
+          description="Estos datos aparecen al firmarlo"
+          items={['Inquilino', 'Renta', 'Vencimiento']}
+        />
+      )}
     </>
   )
 }

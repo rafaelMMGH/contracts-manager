@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useMemo, useState, useSyncExternalStore, useTransition } from 'react'
 import { toast } from 'sonner'
-import { BellOff, DoorOpen, FileText, FileSignature, FileWarning, Home, MoreHorizontal, Pencil, PenLine, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
+import { BellOff, DoorOpen, FileText, FileSignature, FileWarning, Home, Pencil, PenLine, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
+import { openContractPdf } from '@/lib/openContractPdf'
 import { cn } from '@/lib/utils'
 import type { LeaseAction } from '@/components/leases/LeaseActionSheet'
 import Roll from './Roll'
@@ -19,13 +20,7 @@ import {
   markHouseAvailable,
   undoMarkHouseAvailable,
 } from '@/app/(dashboard)/dashboard/attentionActions'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { IconAction, IconActions, type RowAction } from './IconAction'
 
 /** Rows shown before "Mostrar N más", so a long queue can't push everything else down. */
 const MAX_ROWS = 4
@@ -172,9 +167,6 @@ function DueBadge({ item, ping = false }: { item: AttentionItem; ping?: boolean 
 
 const primaryBtn =
   'press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-60'
-const iconBtn =
-  'flex size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/[0.05] hover:text-text-primary data-[popup-open]:bg-black/[0.05] disabled:opacity-50'
-
 function commandIcon(cmd: AttentionCommand) {
   if (cmd.type === 'markAvailable') return Home
   if (cmd.type === 'lease')
@@ -232,6 +224,7 @@ function AttentionRow({
   const run = (cmd: AttentionCommand) => {
     if (cmd.type === 'lease') onLeaseAction(cmd.action)
     else if (cmd.type === 'link') router.push(cmd.href)
+    else if (cmd.type === 'pdf') openContractPdf(cmd.contractId)
     else if (cmd.type === 'sheet') onOpenSheet(item, cmd.mode)
     else mutate(cmd)
   }
@@ -244,10 +237,22 @@ function AttentionRow({
   }
 
   const { primary } = item
+  // Everything but the main button, as icons: changes, then Posponer, then the red ones.
+  const toAction = (cmd: AttentionCommand): RowAction => ({
+    label: cmd.label,
+    icon: commandIcon(cmd),
+    onSelect: () => run(cmd),
+    destructive: isDestructive(cmd),
+  })
+  const actions: RowAction[] = [
+    ...item.more.filter((cmd) => !isDestructive(cmd)).map(toAction),
+    { label: `Posponer ${SNOOZE_DAYS} días`, icon: BellOff, onSelect: snooze },
+    ...item.more.filter(isDestructive).map(toAction),
+  ]
 
   return (
     <li
-      className="enter-row flex items-center gap-3.5 px-4 py-3"
+      className="enter-row flex items-center gap-3.5 px-5 py-3"
       style={{ ['--d' as string]: '460ms', ['--i' as string]: index }}
     >
       <DueBadge item={item} ping={ping} />
@@ -277,53 +282,11 @@ function AttentionRow({
           {primary.label}
         </button>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className={iconBtn}
-          disabled={pending}
-          aria-label={`Más acciones para ${item.subject}`}
-        >
-          <MoreHorizontal className="size-4" strokeWidth={2} />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[220px]">
-          {item.more.filter((cmd) => !isDestructive(cmd)).map((cmd) => {
-            const Icon = commandIcon(cmd)
-            return (
-              <DropdownMenuItem
-                key={cmd.label}
-                onClick={() => run(cmd)}
-                className="min-h-9 py-2 text-[13.5px]"
-              >
-                <Icon className="size-4" />
-                {cmd.label}
-              </DropdownMenuItem>
-            )
-          })}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={snooze} className="min-h-9 py-2 text-[13.5px]">
-            <BellOff className="size-4" />
-            Posponer {SNOOZE_DAYS} días
-          </DropdownMenuItem>
-          {item.more
-            .filter(isDestructive)
-            .map((cmd) => {
-              const Icon = commandIcon(cmd)
-              return (
-              <div key={cmd.label}>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => run(cmd)}
-                  className="min-h-9 py-2 text-[13.5px]"
-                >
-                  <Icon className="size-4" />
-                  {cmd.label}
-                </DropdownMenuItem>
-              </div>
-              )
-            })}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
+        {actions.map((a) => (
+          <IconAction key={a.label} action={a} subject={item.subject} disabled={pending} />
+        ))}
+      </div>
     </li>
   )
 }
@@ -348,7 +311,7 @@ function Horizon({
     <div
       role="group"
       aria-label="Filtrar vencimientos"
-      className="relative mx-4 grid grid-cols-6 overflow-x-auto rounded-[10px] bg-black/[0.03]"
+      className="relative mx-5 grid grid-cols-6 overflow-x-auto rounded-[10px] bg-black/[0.03]"
     >
       {/* One white card slides to the selected band instead of each band repainting. */}
       <span
@@ -431,10 +394,10 @@ export default function AttentionPanel({
   return (
     <section
       aria-labelledby="vencimientos-title"
-      className="enter-rise flex flex-col rounded-xl border border-border bg-white"
+      className="enter-rise flex flex-col overflow-hidden rounded-[20px] border border-border bg-white"
       style={{ ['--d' as string]: '300ms' }}
     >
-      <div className="flex items-baseline gap-2 px-4 pb-3 pt-4">
+      <div className="flex items-baseline gap-2 px-5 pb-3 pt-4">
         <h2 id="vencimientos-title" className="text-[15px] font-semibold text-text-primary">
           Vencimientos
         </h2>
@@ -459,7 +422,7 @@ export default function AttentionPanel({
       />
 
       {visible.length === 0 ? (
-        <p className="px-4 pb-5 pt-4 text-[13px] text-text-secondary">
+        <p className="px-5 pb-5 pt-4 text-[13px] text-text-secondary">
           {snoozed.length > 0
             ? 'Nada urgente por ahora. Lo pospuesto vuelve a aparecer en 7 días.'
             : 'Todo en orden. Ningún contrato vence en los próximos 60 días y todos tus inmuebles rentados tienen contrato.'}
@@ -470,6 +433,7 @@ export default function AttentionPanel({
           key={activeFilter ?? 'all'}
           className={cn('mt-2 divide-y divide-border', filterTouched && 'queue-swap')}
         >
+          <IconActions>
           {rows.map((item, i) => (
             <AttentionRow
               key={item.key}
@@ -482,13 +446,14 @@ export default function AttentionPanel({
               onLeaseAction={onLeaseAction}
             />
           ))}
+          </IconActions>
         </ul>
       )}
 
       {snoozedOpen ? (
         <ul aria-label="Pospuestos" className="divide-y divide-border border-t border-border bg-black/[0.015]">
           {snoozed.map((item) => (
-            <li key={item.key} className="flex items-center gap-3 px-4 py-2.5">
+            <li key={item.key} className="flex items-center gap-3 px-5 py-2.5">
               <BellOff className="size-4 shrink-0 text-text-muted" strokeWidth={1.8} aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13.5px] text-text-primary">
@@ -514,7 +479,7 @@ export default function AttentionPanel({
           {hidden > 0 || (expanded && filtered.length > MAX_ROWS) ? (
             <button
               onClick={() => setExpanded((v) => !v)}
-              className="focus-inset px-4 py-2.5 text-left text-[13px] font-medium text-brand-600 hover:bg-black/[0.02]"
+              className="focus-inset px-5 py-2.5 text-left text-[13px] font-medium text-brand-600 hover:bg-black/[0.02]"
             >
               {expanded ? 'Mostrar menos' : `Mostrar ${hidden} más`}
             </button>
@@ -523,7 +488,7 @@ export default function AttentionPanel({
             <button
               onClick={() => setShowSnoozed((v) => !v)}
               aria-expanded={snoozedOpen}
-              className="focus-inset ml-auto px-4 py-2.5 text-[13px] text-text-secondary hover:bg-black/[0.02] hover:text-text-primary"
+              className="focus-inset ml-auto px-5 py-2.5 text-[13px] text-text-secondary hover:bg-black/[0.02] hover:text-text-primary"
             >
               {snoozedOpen
                 ? 'Ocultar pospuestos'

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { requireZipCode } from '@/lib/addressSuggestion'
 import { prisma } from '@/lib/prisma'
 import { leaseSelect } from '@/lib/houseContract'
 import { houseStatusFrom, resolveLeases } from '@/lib/leaseRules'
@@ -48,6 +49,7 @@ async function resolveHouseStatus(
 export async function createHouse(formData: FormData) {
   const userId = await requireUserId()
   const name = requiredHouseName(formData)
+  const zipCode = requireZipCode(formData.get('zipCode'))
   const ownerId = formData.get('ownerId') as string
   await assertOwned(userId, { ownerId })
   const status = await resolveHouseStatus(null, userId, formData)
@@ -64,7 +66,7 @@ export async function createHouse(formData: FormData) {
       colony: formData.get('colony') as string,
       city: formData.get('city') as string,
       state: formData.get('state') as string,
-      zipCode: formData.get('zipCode') as string,
+      zipCode,
       latitude,
       longitude,
       propertyType: formData.get('propertyType') as PropertyType,
@@ -83,6 +85,7 @@ export async function createHouse(formData: FormData) {
 export async function updateHouse(id: string, formData: FormData) {
   const userId = await requireUserId()
   const name = requiredHouseName(formData)
+  const zipCode = requireZipCode(formData.get('zipCode'))
   const ownerId = formData.get('ownerId') as string
   await assertOwned(userId, { ownerId })
   const status = await resolveHouseStatus(id, userId, formData)
@@ -99,7 +102,7 @@ export async function updateHouse(id: string, formData: FormData) {
       colony: formData.get('colony') as string,
       city: formData.get('city') as string,
       state: formData.get('state') as string,
-      zipCode: formData.get('zipCode') as string,
+      zipCode,
       latitude,
       longitude,
       propertyType: formData.get('propertyType') as PropertyType,

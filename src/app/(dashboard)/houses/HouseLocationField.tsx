@@ -201,9 +201,9 @@ export default function HouseLocationField({
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <label className="block text-[11px] font-medium tracking-wide text-[#64748b]">
+        <label className="block text-[12px] font-medium text-text-secondary">
           Ubicación en el mapa
-          <span className="ml-0.5 text-brand-500">*</span>
+          <span className="ml-0.5 text-brand-600">*</span>
         </label>
       </div>
 
@@ -225,7 +225,7 @@ export default function HouseLocationField({
           type="button"
           disabled={disabled || geocoding}
           onClick={locateFromAddress}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[12px] font-medium text-[#475569] transition hover:border-brand-500/40 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-[12px] font-medium text-[#475569] transition hover:border-brand-500/40 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {geocoding ? (
             <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />
@@ -241,7 +241,7 @@ export default function HouseLocationField({
             type="button"
             disabled={disabled}
             onClick={() => setMapOpen(true)}
-            className="text-[12px] font-medium text-brand-500 hover:underline disabled:opacity-40"
+            className="text-[12px] font-medium text-brand-600 hover:underline disabled:opacity-40"
           >
             Abrir mapa vacío
           </button>
@@ -263,7 +263,7 @@ export default function HouseLocationField({
               type="button"
               onClick={locateFromAddress}
               disabled={disabled || geocoding}
-              className="rounded-lg bg-amber-900 px-2.5 py-1.5 text-[11px] font-medium text-white disabled:opacity-40"
+              className="rounded-lg bg-amber-900 px-2.5 py-1.5 text-[12px] font-medium text-white disabled:opacity-40"
             >
               Reubicar
             </button>
@@ -271,7 +271,7 @@ export default function HouseLocationField({
               type="button"
               onClick={keepCurrentPin}
               disabled={disabled || lat == null}
-              className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-amber-900 disabled:opacity-40"
+              className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[12px] font-medium text-amber-900 disabled:opacity-40"
             >
               Mantener ubicación actual
             </button>
@@ -282,7 +282,7 @@ export default function HouseLocationField({
       {mapOpen ? (
         <div className="overflow-hidden rounded-xl border border-black/[0.08]">
           <div ref={containerRef} className="h-52 w-full" />
-          <p className="bg-[#f8fafc] px-3 py-1.5 text-[10px] text-[#94a3b8]">
+          <p className="bg-bg px-3 py-1.5 text-[12px] text-text-muted">
             Arrastra el pin o toca el mapa para ajustar. Sin geocodificación
             inversa.
           </p>
@@ -290,19 +290,19 @@ export default function HouseLocationField({
       ) : null}
 
       {lat != null && lng != null && !locationStale ? (
-        <p className="text-[10px] tabular-nums text-[#94a3b8]">
+        <p className="text-[12px] tabular-nums text-text-muted">
           {lat.toFixed(5)}, {lng.toFixed(5)}
         </p>
       ) : null}
 
       {error ? (
-        <p className="text-[11px] text-red-600" role="alert">
+        <p className="text-[12px] text-red-600" role="alert">
           {error}
         </p>
       ) : null}
 
       {lat == null || lng == null ? (
-        <p className="text-[11px] text-warn">
+        <p className="text-[12px] text-warn">
           Ubica el inmueble en el mapa para guardar.
         </p>
       ) : null}

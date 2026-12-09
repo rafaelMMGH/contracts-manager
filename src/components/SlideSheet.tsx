@@ -9,6 +9,10 @@ interface Props {
   open: boolean
   onClose: () => void
   title: string
+  /** Web shell: one line under the title. */
+  description?: string
+  /** Web shell: what saving does, or what is missing, beside the footer buttons. */
+  footerNote?: string
   /** Desktop form-sheet max width (px). */
   width?: number
   children: React.ReactNode
@@ -92,6 +96,8 @@ export default function SlideSheet({
   open,
   onClose,
   title,
+  description,
+  footerNote,
   width = 500,
   children,
   footer,
@@ -161,7 +167,15 @@ export default function SlideSheet({
   if (!keepMounted && !open) return null
 
   return (
-    <DesktopPanel open={open} onClose={onClose} title={title} width={width} footer={footer}>
+    <DesktopPanel
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      footerNote={footerNote}
+      width={width}
+      footer={footer}
+    >
       {children}
     </DesktopPanel>
   )
@@ -171,7 +185,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /**
- * Web shell (md+) sheet: a right-hand panel with a titled header and a close
+ * Web shell (md+) sheet: a centered modal with a titled header and a close
  * button. Focus moves in on open, stays inside while open (Tab wraps), and
  * returns to whatever opened it on close.
  */
@@ -179,6 +193,8 @@ function DesktopPanel({
   open,
   onClose,
   title,
+  description,
+  footerNote,
   width,
   footer,
   children,
@@ -186,16 +202,22 @@ function DesktopPanel({
   open: boolean
   onClose: () => void
   title: string
+  description?: string
+  footerNote?: string
   width: number
   footer?: React.ReactNode
   children: React.ReactNode
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const descriptionId = useId()
 
   useEffect(() => {
     if (!open) return
-    const opener = document.activeElement as HTMLElement | null
+    const active = document.activeElement as HTMLElement | null
+    // Opened from a menu: its item is gone by the time we close, so return to the menu's button.
+    const menuButtonId = active?.closest('[role="menu"]')?.getAttribute('aria-labelledby')
+    const opener = (menuButtonId && document.getElementById(menuButtonId)) || active
     const panel = panelRef.current
     // First form control if there is one, else the close button.
     const first =
@@ -247,19 +269,28 @@ function DesktopPanel({
         aria-modal={open}
         aria-hidden={!open}
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         style={{ ['--sheet-width' as string]: `${width}px` }}
         className={cn(
-          'fixed bottom-2 right-2 top-2 z-50 flex w-[min(calc(100%-1rem),var(--sheet-width))] flex-col',
-          'overflow-hidden rounded-xl border border-border bg-white',
+          'fixed z-50 flex w-[min(calc(100%-1rem),var(--sheet-width))] flex-col',
+          'sheet-modal inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] rounded-2xl',
+          'overflow-hidden border border-border bg-white',
           'shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)]',
-          'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-          open ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-6 opacity-0'
+          'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          open ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       >
-        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border pl-5 pr-3">
-          <h2 id={titleId} className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text-primary">
-            {title}
-          </h2>
+        <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-border py-2.5 pl-5 pr-3">
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="truncate text-[15px] font-semibold text-text-primary">
+              {title}
+            </h2>
+            {description ? (
+              <p id={descriptionId} className="text-[12.5px] text-text-muted">
+                {description}
+              </p>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -271,7 +302,14 @@ function DesktopPanel({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
         {hasFooter ? (
-          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-white px-5 py-3">
+          <div
+            className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-bg px-5 py-3"
+          >
+            {footerNote ? (
+              <p role="status" className="mr-auto min-w-0 text-[12.5px] text-text-secondary">
+                {footerNote}
+              </p>
+            ) : null}
             {footer}
           </div>
         ) : null}

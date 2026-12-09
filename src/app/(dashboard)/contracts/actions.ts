@@ -5,12 +5,14 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { storeDocument } from '@/lib/contractDocument'
 import { leaseSelect, syncHouseStatusFromContracts } from '@/lib/houseContract'
-import { leaseEnd, leasesOverlap, leaseToday, resolveLeases } from '@/lib/leaseRules'
+import { draftsReplacedBy, leaseEnd, leasesOverlap, leaseToday, resolveLeases } from '@/lib/leaseRules'
 import { assertOwned } from '@/lib/ownership'
 import { requireUserId } from '@/lib/requireUserId'
 
 /** `error` is ready to show. Expected problems are returned: thrown messages are hidden in production. */
-export type SaveContractResult = { ok: true; id: string } | { ok: false; error: string }
+export type SaveContractResult =
+  | { ok: true; id: string; /** Drafts deleted along the way. */ discarded?: number }
+  | { ok: false; error: string }
 
 function revalidateContractPaths(houseId: string) {
   revalidatePath('/')
@@ -72,12 +74,12 @@ type Tx = Prisma.TransactionClient
  * The timeout leaves room to build the PDF.
  */
 async function change(
-  run: (tx: Tx) => Promise<{ id: string; houseIds: string[] }>
+  run: (tx: Tx) => Promise<{ id: string; houseIds: string[]; discarded?: number }>
 ): Promise<SaveContractResult> {
   try {
-    const { id, houseIds } = await prisma.$transaction(run, { maxWait: 10_000, timeout: 30_000 })
+    const { id, houseIds, discarded } = await prisma.$transaction(run, { maxWait: 10_000, timeout: 30_000 })
     houseIds.forEach(revalidateContractPaths)
-    return { ok: true, id }
+    return discarded ? { ok: true, id, discarded } : { ok: true, id }
   } catch (err) {
     if (err instanceof LeaseError) return { ok: false, error: err.message }
     throw err
@@ -178,8 +180,12 @@ async function saveTerms(tx: Tx, userId: string, id: string, data: LeaseData) {
   return [lease.houseId, data.houseId]
 }
 
-/** Locks the terms and stores the PDF: first signing, or again after a correction. */
-async function sign(tx: Tx, userId: string, id: string, signingDate: Date) {
+/**
+ * Locks the terms and stores the PDF: first signing, or again after a correction.
+ * `discard`: drafts the person chose to delete with it. Only those that really
+ * clash with this lease go; any other id is left alone.
+ */
+async function sign(tx: Tx, userId: string, id: string, signingDate: Date, discard: string[] = []) {
   const lease = await lockLease(tx, id, userId)
   if (lease.status !== 'DRAFT' && !lease.reopenedAt)
     throw new LeaseError('El contrato ya está firmado')
@@ -190,8 +196,19 @@ async function sign(tx: Tx, userId: string, id: string, signingDate: Date) {
     data: { signingDate, reopenedAt: null, ...(lease.status === 'DRAFT' ? { status: 'ACTIVE' } : {}) },
   })
   await storeDocument(tx, id)
+
+  let discarded = 0
+  if (discard.length > 0) {
+    const drafts = await tx.contract.findMany({
+      where: { id: { in: discard }, userId, houseId: lease.houseId, status: 'DRAFT' },
+      select: leaseSelect,
+    })
+    const gone = draftsReplacedBy(lease, drafts).map((d) => d.id)
+    if (gone.length > 0) discarded = (await tx.contract.deleteMany({ where: { id: { in: gone } } })).count
+  }
+
   await occupyHouse(tx, lease.houseId, id, userId)
-  return lease.houseId
+  return { houseId: lease.houseId, discarded }
 }
 
 /** Unlocks a signed lease. The PDF it had stays, with the reason it was replaced. */
@@ -243,12 +260,23 @@ export async function saveLeaseTerms(id: string, formData: FormData): Promise<Sa
 }
 
 /** Marcar como firmado. `signedOn` is the date on the paper (YYYY-MM-DD). */
-export async function signContract(id: string, signedOn: string): Promise<SaveContractResult> {
+export async function signContract(
+  id: string,
+  signedOn: string,
+  /** Drafts that clash with this lease, to delete with it. */
+  discardDrafts: string[] = []
+): Promise<SaveContractResult> {
   const userId = await requireUserId()
   const date = parseDay(signedOn)
   if (!date) return { ok: false, error: 'Revisa la fecha de firma' }
   if (date > leaseToday()) return { ok: false, error: 'La fecha de firma no puede ser futura' }
-  return change(async (tx) => ({ id, houseIds: [await sign(tx, userId, id, date)] }))
+  const discard = Array.isArray(discardDrafts)
+    ? discardDrafts.filter((d): d is string => typeof d === 'string' && d !== id).slice(0, 50)
+    : []
+  return change(async (tx) => {
+    const { houseId, discarded } = await sign(tx, userId, id, date, discard)
+    return { id, houseIds: [houseId], discarded }
+  })
 }
 
 export async function reopenContract(id: string, reason: string): Promise<SaveContractResult> {

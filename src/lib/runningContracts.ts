@@ -1,4 +1,4 @@
-import { daysUntil } from '@/lib/leaseRules'
+import { daysUntil, monthsBetween, remainingLabel } from '@/lib/leaseRules'
 import { getPortfolio } from '@/lib/portfolio'
 
 const MAX_ROWS = 3
@@ -24,21 +24,6 @@ function initials(name: string) {
     .map((w) => w[0])
     .join('')
     .toUpperCase()
-}
-
-function monthsBetween(from: Date, to: Date) {
-  let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth())
-  if (to.getUTCDate() < from.getUTCDate()) months -= 1
-  return months
-}
-
-function remainingLabel(today: Date, end: Date) {
-  const days = daysUntil(end, today)
-  if (days <= 0) return 'Termina hoy'
-  if (days === 1) return 'Termina mañana'
-  if (days < 31) return `Quedan ${days} días`
-  const months = Math.max(1, monthsBetween(today, end))
-  return months === 1 ? 'Queda 1 mes' : `Quedan ${months} meses`
 }
 
 const money = new Intl.NumberFormat('es-MX', {

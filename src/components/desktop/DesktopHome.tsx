@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { HouseDisplayStatus } from "@/lib/leaseRules";
+import { HOUSE_STATUS_DOT, HOUSE_STATUS_LABEL, termTone } from "@/lib/contractStates";
 import type { PropertyTile } from "@/lib/propertyTiles";
 import type { RecentItem, RecentKind } from "@/lib/recentActivity";
 import LeaseActionSheet, { type LeaseAction } from "@/components/leases/LeaseActionSheet";
@@ -22,6 +22,7 @@ import type { RunningContract } from "@/lib/runningContracts";
 import AttentionPanel, { useAttentionQueue } from "./AttentionPanel";
 import ContractSheet, { type ContractSheetState } from "./ContractSheet";
 import Roll from "./Roll";
+import { TableStatus } from "./TablePage";
 import type { AttentionItem } from "@/lib/attentionQueue";
 import type { DesktopKpi, DesktopKpiId } from "@/lib/desktopKpis";
 
@@ -48,39 +49,8 @@ const RECENT_ICON: Record<RecentKind, LucideIcon> = {
   contract: FileText,
 };
 
-/** Status chips (DESIGN.md › Web shell › status). Hue is reserved for status. */
-const STATUS_STYLE: Record<HouseDisplayStatus, { label: string; chip: string; dot: string }> = {
-  RENTED: {
-    label: "Rentado",
-    chip: "bg-brand-50 text-brand-600",
-    dot: "bg-brand-500",
-  },
-  AVAILABLE: {
-    label: "Disponible",
-    chip: "bg-ok-fill/[0.12] text-ok",
-    dot: "bg-ok-fill",
-  },
-  RESERVED: {
-    label: "Apartado",
-    chip: "border border-dashed border-border text-text-secondary",
-    dot: "bg-text-muted",
-  },
-  MAINTENANCE: {
-    label: "Mantenimiento",
-    chip: "bg-warn-fill/[0.14] text-warn",
-    dot: "bg-warn-fill",
-  },
-};
-
-/** Rentado whose only contract is Vencido (DESIGN.md › status › Crítico). */
-const LAPSED_STYLE = {
-  label: "Sin renovar",
-  chip: "bg-crit/10 text-crit",
-  dot: "bg-crit",
-};
-
 const rowLink =
-  "home-row focus-inset flex w-full items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.025]";
+  "home-row focus-inset flex w-full items-center gap-3 px-5 py-3 transition-colors hover:bg-black/[0.025]";
 
 /** Neutral icon square used by every list on the web home. */
 function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
@@ -114,10 +84,10 @@ function Panel({
   return (
     <section
       aria-labelledby={id}
-      className="enter-rise flex flex-col rounded-xl border border-border bg-white"
+      className="enter-rise flex flex-col overflow-hidden rounded-[20px] border border-border bg-white"
       style={{ ["--d" as string]: `${delay}ms` }}
     >
-      <div className="flex items-baseline gap-2 px-4 pb-2 pt-4">
+      <div className="flex items-baseline gap-2 px-5 pb-2 pt-4">
         <h2 id={id} className="text-[15px] font-semibold text-text-primary">
           {title}
         </h2>
@@ -142,7 +112,7 @@ function Panel({
 
 function EmptyLine({ children }: { children: React.ReactNode }) {
   return (
-    <p className="px-4 pb-5 pt-2 text-[13px] text-text-secondary">{children}</p>
+    <p className="px-5 pb-5 pt-2 text-[13px] text-text-secondary">{children}</p>
   );
 }
 
@@ -176,13 +146,13 @@ function buildSummary(visible: AttentionItem[], snoozed: number, kpis: DesktopKp
 /** Cartera at a glance: three compact tiles beside the greeting. */
 function KpiTiles({ kpis }: { kpis: DesktopKpi[] }) {
   return (
-    <ul aria-label="Cartera" className="grid grid-cols-3 gap-3">
+    <ul aria-label="Cartera" className="grid grid-cols-3 gap-2.5">
       {kpis.map((kpi, i) => {
         const Icon = KPI_ICON[kpi.id];
         return (
           <li
             key={kpi.id}
-            className="enter-rise rounded-xl border border-border bg-white px-4 py-3"
+            className="enter-rise min-w-0 rounded-[20px] border border-border bg-white px-4 py-3"
             style={{ ["--d" as string]: `${180 + i * 60}ms` }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -218,14 +188,6 @@ function KpiTiles({ kpis }: { kpis: DesktopKpi[] }) {
 /** Module state survives client navigation, not reloads: a reload is a fresh arrival. */
 let entered = false;
 
-/** Progress fill turns amber, then red, as the end date gets close. */
-function progressTone(daysLeft: number) {
-  if (daysLeft <= 15) return "bg-crit";
-  if (daysLeft <= 30) return "bg-warn-fill";
-  // Plenty of time left is not a status: neutral ink, not the accent.
-  return "bg-text-secondary/60";
-}
-
 export default function DesktopHome({
   greeting,
   dateLabel,
@@ -258,9 +220,9 @@ export default function DesktopHome({
   }, []);
 
   return (
-    <div className={cn("home-enter mx-auto w-full px-1 pb-6 pt-1", quick && "home-quick")}>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div className="min-w-0 flex-1 basis-[320px] pt-1">
+    <div className={cn("home-enter flex w-full flex-col gap-2.5", quick && "home-quick")}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div className="min-w-0 flex-1 basis-[320px] pl-1 pt-1">
           <p className="enter-rise text-[12.5px] text-text-secondary">{dateLabel}</p>
           <h1
             className="enter-focus mt-1.5 text-balance text-[28px] font-semibold leading-tight tracking-[-0.02em] text-text-primary"
@@ -280,8 +242,8 @@ export default function DesktopHome({
         </div>
       </div>
 
-      <div className="mt-7 grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 items-start gap-2.5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="space-y-2.5">
           <AttentionPanel
             visible={visible}
             snoozed={snoozed}
@@ -338,7 +300,7 @@ export default function DesktopHome({
                           <div
                             className={cn(
                               "enter-bar h-full rounded-full",
-                              progressTone(c.daysLeft),
+                              termTone(c.daysLeft),
                             )}
                             // The term fills to today: how far into the lease each tenant is.
                             style={{
@@ -361,7 +323,7 @@ export default function DesktopHome({
         </div>
 
         {/* Below xl (incl. laptops with the sidebar open): side by side under the queue; xl+: right rail. */}
-        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
+        <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2 xl:grid-cols-1">
           <Panel
             title="Inmuebles"
             count={properties.total}
@@ -373,30 +335,23 @@ export default function DesktopHome({
               <EmptyLine>Aún no tienes inmuebles.</EmptyLine>
             ) : (
               <ul className="divide-y divide-border">
-                {properties.tiles.map((tile) => {
-                  const style = tile.lapsed ? LAPSED_STYLE : STATUS_STYLE[tile.status];
-                  return (
+                {properties.tiles.map((tile) => (
                     <li key={tile.id}>
                       <Link href={`/houses/${tile.id}`} className={rowLink}>
                         <RowIcon icon={Home} />
                         <p className="min-w-0 flex-1 truncate text-[14px] text-text-primary">
                           {tile.name}
                         </p>
-                        <span
-                          className={cn(
-                            "inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium",
-                            style.chip,
-                          )}
-                        >
-                          <span
-                            className={cn("size-1.5 rounded-full", style.dot)}
-                          />
-                          {style.label}
-                        </span>
+                        {tile.lapsed ? (
+                          <TableStatus dot="bg-crit">Sin renovar</TableStatus>
+                        ) : (
+                          <TableStatus dot={HOUSE_STATUS_DOT[tile.status]} dashed={tile.status === "RESERVED"}>
+                            {HOUSE_STATUS_LABEL[tile.status]}
+                          </TableStatus>
+                        )}
                       </Link>
                     </li>
-                  );
-                })}
+                ))}
               </ul>
             )}
           </Panel>

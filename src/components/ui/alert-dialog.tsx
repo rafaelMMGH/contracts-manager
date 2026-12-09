@@ -30,7 +30,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm",
+        "fixed inset-0 z-50 bg-black/20 max-md:bg-black/30 max-md:backdrop-blur-[2px]",
         className
       )}
       {...props}
@@ -61,7 +61,7 @@ function AlertDialogContent({
           ...style,
         }}
         className={cn(
-          "grid w-full max-w-sm gap-4 rounded-xl bg-white p-4 shadow-xl outline-none ring-1 ring-black/10",
+          "w-[calc(100%-2rem)] max-w-[420px] overflow-hidden rounded-2xl border border-border bg-white shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)] outline-none",
           className
         )}
         {...props}
@@ -78,7 +78,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "flex flex-col gap-1",
+        "flex flex-col gap-1 px-5 py-5",
         className
       )}
       {...props}
@@ -94,7 +94,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-row justify-end gap-2 rounded-b-xl border-t bg-slate-50 p-4",
+        "flex flex-row justify-end gap-2 border-t border-border bg-bg px-5 py-3",
         className
       )}
       {...props}
@@ -126,7 +126,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "text-base font-semibold text-[#1e293b]",
+        "text-[15px] font-semibold text-text-primary",
         className
       )}
       {...props}
@@ -142,7 +142,7 @@ function AlertDialogDescription({
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
       className={cn(
-        "text-sm text-[#64748b]",
+        "text-[13px] text-text-secondary",
         className
       )}
       {...props}
@@ -157,7 +157,7 @@ function AlertDialogAction({
   return (
     <Button
       data-slot="alert-dialog-action"
-      className={cn(className)}
+      className={cn("h-9 rounded-lg px-4 text-[13px] max-md:h-11", className)}
       {...props}
     />
   )
@@ -173,7 +173,7 @@ function AlertDialogCancel({
   return (
     <AlertDialogPrimitive.Close
       data-slot="alert-dialog-cancel"
-      className={cn(className)}
+      className={cn("h-9 rounded-lg border-border bg-white px-3 text-[13px] text-text-primary hover:bg-black/[0.03] max-md:h-11", className)}
       render={<Button variant={variant} size={size} />}
       {...props}
     />

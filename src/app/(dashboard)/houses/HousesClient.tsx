@@ -1,16 +1,22 @@
 'use client'
 
+import { firstLetter } from '@/lib/tableGroups'
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Pencil, Trash2, Plus, Home } from 'lucide-react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { Eye, Home, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Owner } from '@prisma/client'
-import PageHeader from '@/components/PageHeader'
+import TablePage, { controlClass, TableIdentity, TableStatus } from '@/components/desktop/TablePage'
 import SlideSheet from '@/components/SlideSheet'
 import BuildingComplexPlus from '@/components/icons/BuildingComplexPlus'
 import { useRegisterMobileCreate } from '@/components/mobile/MobileCreateContext'
+import { HOUSE_STATUS_DOT, HOUSE_STATUS_LABEL } from '@/lib/contractStates'
+import type { HouseDisplayStatus } from '@/lib/leaseRules'
 import { notify } from '@/lib/toast'
+import { cn } from '@/lib/utils'
 import { deleteHouse, createHouse, updateHouse } from './actions'
-import HouseFormFields from './HouseFormFields'
+import HouseFormFields, { houseFormNote } from './HouseFormFields'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,7 +37,7 @@ interface House {
   city: string
   state: string
   zipCode: string
-  status: string
+  status: HouseDisplayStatus
   propertyType: string
   notes: string | null
   ownerId: string
@@ -42,17 +48,14 @@ interface House {
   images?: { url: string; pathname: string; sortOrder: number }[]
 }
 
-const statusConfig: Record<string, { label: string; bg: string; text: string; border: string }> = {
-  AVAILABLE:   { label: 'Disponible',    bg: '#ecfdf5', text: '#047857', border: '#a7f3d0' },
-  RESERVED:    { label: 'Apartado',      bg: '#ffffff', text: '#5c5c62', border: '#d4d4da' },
-  RENTED:      { label: 'Rentado',       bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' },
-  MAINTENANCE: { label: 'Mantenimiento', bg: '#fffbeb', text: 'rgb(var(--warn))', border: '#fde68a' },
-}
+const STATUSES = Object.keys(HOUSE_STATUS_LABEL) as HouseDisplayStatus[]
 
 const typeLabel: Record<string, string> = {
   RESIDENTIAL: 'Casa Habitación',
   COMMERCIAL:  'Comercio',
 }
+
+const houseTitle = (h: House) => h.name?.trim() || `${h.street} #${h.number}`
 
 export default function HousesClient({ houses, owners }: { houses: House[]; owners: Owner[] }) {
   const router = useRouter()
@@ -61,6 +64,9 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [canSubmitHouse, setCanSubmitHouse] = useState(false)
+  const [tab, setTab] = useState('all')
+  const [ownerId, setOwnerId] = useState('')
+  const [type, setType] = useState('')
   const deletingHouse = houses.find(h => h.id === deletingId)
 
   function openCreate() { setEditing(null); setSheetOpen(true) }
@@ -105,14 +111,18 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
     const id = deletingId
     setDeletingId(null)
     startTransition(async () => {
-      const result = await deleteHouse(id)
+      const result = await deleteHouse(id).catch(() => null)
+      if (!result) {
+        notify.error('No se pudo eliminar el inmueble. Intenta de nuevo.')
+        return
+      }
       if (!result.ok) {
         if (result.code === 'RENTED') {
           notify.error('No se puede eliminar: el inmueble está rentado')
         } else if (result.code === 'HAS_CONTRACTS') {
           notify.error('No se puede eliminar: el inmueble tiene contratos')
         } else {
-          notify.saveError()
+          notify.error('Este inmueble ya no existe. Actualiza la página.')
         }
         return
       }
@@ -121,95 +131,186 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
     })
   }
 
+  const filtered = houses.filter(
+    (h) => (!ownerId || h.ownerId === ownerId) && (!type || h.propertyType === type)
+  )
+  const knownAddresses = houses.map((h) => ({ ...h, label: houseTitle(h) }))
+  const newButton = (
+    <button type="button" onClick={openCreate} className="btn-primary shrink-0">
+      <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
+      Nuevo inmueble
+    </button>
+  )
+
   return (
     <div>
-      <PageHeader
+      <TablePage
         title="Inmuebles"
         description="Administra todos los inmuebles en renta"
-        createLabel="Nuevo inmueble"
-        onNew={openCreate}
+        // With no properties yet, the empty state below holds the one main button.
+        action={houses.length > 0 ? newButton : undefined}
+        tableClassName="min-w-[400px]"
+        tabs={[
+          { id: 'all', label: 'Todos', count: filtered.length },
+          ...STATUSES.map((s) => ({
+            id: s,
+            label: HOUSE_STATUS_LABEL[s],
+            count: filtered.filter((h) => h.status === s).length,
+          })),
+        ]}
+        activeTab={tab}
+        onTabChange={setTab}
+        rows={tab === 'all' ? filtered : filtered.filter((h) => h.status === tab)}
+        rowLabel={houseTitle}
+        searchText={(h) => `${h.name ?? ''} ${h.street} ${h.number} ${h.colony} ${h.city} ${h.owner.name}`}
+        filters={[
+          {
+            label: 'Tipo',
+            value: type,
+            allLabel: 'Todos los tipos',
+            options: Object.entries(typeLabel).map(([value, label]) => ({ value, label })),
+            onChange: setType,
+          },
+          {
+            label: 'Propietario',
+            value: ownerId,
+            allLabel: 'Todos los propietarios',
+            options: owners.map((o) => ({ value: o.id, label: o.name })),
+            onChange: setOwnerId,
+          },
+        ]}
+        columns={[
+          {
+            id: 'house',
+            label: 'Inmueble',
+            sort: houseTitle,
+            group: (h) => firstLetter(houseTitle(h)),
+            keepWhenGrouped: true,
+            className: 'w-[42%] max-w-0 max-lg:w-full',
+            cell: (h) => (
+              <TableIdentity
+                thumb={
+                  h.images?.[0] ? (
+                    <Image src={h.images[0].url} alt="" fill sizes="36px" className="object-cover" />
+                  ) : (
+                    <Home className="size-4" strokeWidth={1.8} />
+                  )
+                }
+                title={houseTitle(h)}
+                subtitle={`${h.name?.trim() ? `${h.street} #${h.number}, ` : ''}${h.colony}, ${h.city}`}
+                href={`/houses/${h.id}`}
+              />
+            ),
+          },
+          {
+            id: 'status',
+            label: 'Estado',
+            sort: (h) => HOUSE_STATUS_LABEL[h.status],
+            group: (h) => HOUSE_STATUS_LABEL[h.status],
+            cell: (h) => (
+              <TableStatus dot={HOUSE_STATUS_DOT[h.status]} dashed={h.status === 'RESERVED'}>
+                {HOUSE_STATUS_LABEL[h.status]}
+              </TableStatus>
+            ),
+          },
+          {
+            id: 'owner',
+            label: 'Propietario',
+            sort: (h) => h.owner.name,
+            group: (h) => h.owner.name,
+            className: 'w-[24%] max-w-0 truncate',
+            columnClassName: 'max-lg:hidden',
+            cell: (h) => h.owner.name,
+          },
+          {
+            id: 'type',
+            label: 'Tipo',
+            sort: (h) => typeLabel[h.propertyType],
+            group: (h) => typeLabel[h.propertyType],
+            className: 'whitespace-nowrap',
+            columnClassName: 'max-[1119px]:hidden',
+            cell: (h) => typeLabel[h.propertyType],
+          },
+        ]}
+        rowActions={(h) => [
+          { label: 'Ver inmueble', icon: Eye, onSelect: () => router.push(`/houses/${h.id}`) },
+          { label: 'Editar', icon: Pencil, onSelect: () => openEdit(h) },
+          ...(h.status !== 'RENTED' && !h.hasContract
+            ? [{ label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDeletingId(h.id) }]
+            : []),
+        ]}
+        exportName="inmuebles"
+        exportColumns={[
+          ['Nombre', (h) => h.name],
+          ['Calle', (h) => h.street],
+          ['Número', (h) => h.number],
+          ['Colonia', (h) => h.colony],
+          ['Ciudad', (h) => h.city],
+          ['Estado', (h) => h.state],
+          ['C.P.', (h) => h.zipCode],
+          ['Propietario', (h) => h.owner.name],
+          ['Tipo', (h) => typeLabel[h.propertyType]],
+          ['Situación', (h) => HOUSE_STATUS_LABEL[h.status]],
+        ]}
+        empty={
+          houses.length === 0 ? (
+            <div className="flex flex-col items-center gap-4">
+              {owners.length === 0 ? (
+                <>
+                  Registra primero al propietario; cada inmueble necesita uno.
+                  <Link href="/owners?nuevo=1" className="btn-primary">
+                    <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
+                    Nuevo propietario
+                  </Link>
+                </>
+              ) : (
+                <>
+                  Agrega tu primer inmueble para comenzar
+                  {newButton}
+                </>
+              )}
+            </div>
+          ) : ownerId || type ? (
+            <>
+              <p>Ningún inmueble con estos filtros.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setOwnerId('')
+                  setType('')
+                }}
+                className={cn(controlClass, 'mt-4')}
+              >
+                Quitar filtros
+              </button>
+            </>
+          ) : (
+            'Ningún inmueble con este estado.'
+          )
+        }
       />
-
-      {houses.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#e4e6ef] p-16 text-center" style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}>
-          <div className="w-12 h-12 rounded-2xl bg-[#eef2ff] flex items-center justify-center mx-auto mb-4">
-            <Home className="w-5 h-5 text-brand-500" strokeWidth={1.8} />
-          </div>
-          <p className="text-[14px] font-medium text-[#1e293b] mb-1">Sin inmuebles</p>
-          <p className="text-[12px] text-[#94a3b8] mb-5">Agrega tu primer inmueble para comenzar</p>
-          <button onClick={openCreate} className="btn-primary mx-auto">
-            <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
-            Nuevo inmueble
-          </button>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-[#e4e6ef] overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.04)' }}>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[#f1f5f9] bg-[#f8f9fc]">
-                {['Dirección', 'Propietario', 'Tipo', 'Estado', ''].map((h) => (
-                  <th key={h} className="text-left px-5 py-3 text-[10px] tracking-[0.1em] uppercase text-[#94a3b8] font-medium">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {houses.map((house, i) => {
-                const status = statusConfig[house.status]
-                return (
-                  <tr
-                    key={house.id}
-                    className="table-row-anim group hover:bg-[#f8f9fc] transition-colors duration-150"
-                    style={{ borderBottom: i < houses.length - 1 ? '1px solid #f1f5f9' : 'none', animationDelay: `${i * 35}ms` }}
-                  >
-                    <td className="px-5 py-3.5">
-                      <p className="text-[13px] font-medium text-[#1e293b]">
-                        {house.street} <span className="text-[#94a3b8]">#{house.number}</span>
-                      </p>
-                      <p className="text-[11px] text-[#94a3b8] mt-0.5">{house.colony}, {house.city}</p>
-                    </td>
-                    <td className="px-5 py-3.5 text-[13px] text-[#64748b]">{house.owner.name}</td>
-                    <td className="px-5 py-3.5 text-[12px] text-[#64748b]">{typeLabel[house.propertyType]}</td>
-                    <td className="px-5 py-3.5">
-                      {status && (
-                        <span className="text-[10px] font-medium px-2.5 py-1 rounded-md" style={{ background: status.bg, color: status.text, border: `1px solid ${status.border}` }}>
-                          {status.label}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                        <button onClick={() => openEdit(house)} className="action-btn" aria-label="Editar">
-                          <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        </button>
-                        {house.status !== 'RENTED' && !house.hasContract ? (
-                          <button onClick={() => setDeletingId(house.id)} className="action-btn action-btn-danger" aria-label="Eliminar">
-                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
 
       <SlideSheet
         open={sheetOpen}
         onClose={closeSheet}
         title={editing ? 'Editar inmueble' : 'Nuevo inmueble'}
-        width={480}
+        description={editing ? houseTitle(editing) : 'Con estos datos se llenan sus contratos'}
+        footerNote={houseFormNote(canSubmitHouse, !editing)}
+        width={640}
         footer={
-          <button
-            type="submit"
-            form="house-form"
-            disabled={isPending || !canSubmitHouse}
-            className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {isPending ? 'Guardando…' : editing ? 'Actualizar' : 'Crear inmueble'}
-          </button>
+          <>
+            <button type="button" onClick={closeSheet} className={cn(controlClass, 'max-md:hidden')}>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="house-form"
+              disabled={isPending || !canSubmitHouse}
+              className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {isPending ? 'Guardando…' : editing ? 'Actualizar' : 'Crear inmueble'}
+            </button>
+          </>
         }
       >
         <form key={editing?.id ?? 'new'} id="house-form" onSubmit={handleSubmit} className="space-y-4">
@@ -228,6 +329,7 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
             }
             showStatus={!!editing}
             hasContract={editing?.hasContract ?? false}
+            knownAddresses={editing ? undefined : knownAddresses}
             onCanSubmitChange={setCanSubmitHouse}
           />
         </form>
@@ -240,13 +342,13 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              ¿Eliminar &ldquo;{deletingHouse?.street} #{deletingHouse?.number}&rdquo;?
+              ¿Eliminar &ldquo;{deletingHouse ? houseTitle(deletingHouse) : ''}&rdquo;?
             </AlertDialogTitle>
             <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white">
+            <AlertDialogAction onClick={handleDelete} className="bg-crit text-white hover:bg-[#991B1B]">
               Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>

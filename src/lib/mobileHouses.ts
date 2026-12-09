@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma'
+import { blockingLease, draftsReplacedBy } from '@/lib/leaseRules'
+import { leaseTermLabel } from '@/lib/contractStates'
 import {
   houseTitle,
   houseAddress,
@@ -117,6 +119,10 @@ export type HouseLease = {
   moveOutReason: string | null
   rent: number
   defaults: ContractFormDefaults
+  /** A draft whose days a signed lease already has: its tenant. It can't be signed as it is. */
+  blockedBy: string | null
+  /** Drafts that couldn't be signed any more once this one is. */
+  replaces: { id: string; label: string }[]
   /** Earlier PDFs, newest first. */
   versions: { id: string; signedOn: string; reason: string | null }[]
 }
@@ -310,6 +316,11 @@ export async function getMobileHouseDetail(
         moveOutReason: c.terminationReason,
         rent: Number(c.rentPrice),
         defaults: toContractDefaults(c),
+        blockedBy: (c.status === 'DRAFT' && blockingLease(c, found.contracts)?.tenant.fullName) || null,
+        replaces: draftsReplacedBy(c, found.contracts).map((d) => ({
+          id: d.id,
+          label: leaseTermLabel(d.tenant.fullName, d.startDate, d.expirationDate),
+        })),
         versions: documents
           .filter((d) => d.contractId === c.id)
           .map((d) => ({ id: d.id, signedOn: toLocalDateStr(d.signedOn), reason: d.reopenReason })),

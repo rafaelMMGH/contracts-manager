@@ -46,7 +46,7 @@ export async function getSidebarLinks(userId: string): Promise<SidebarLinks> {
     topOwners: owners.map((o) => ({
       id: o.id,
       label: o.name,
-      href: `/owners/${o.id}/edit`,
+      href: `/owners?editar=${o.id}`,
       count: o._count.houses,
     })),
     completeness: { complete, total },

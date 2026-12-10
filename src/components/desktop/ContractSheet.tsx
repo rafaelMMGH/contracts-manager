@@ -237,7 +237,7 @@ export default function ContractSheet({
           <button
             type="button"
             onClick={onClose}
-            className={cn(controlClass, 'max-md:hidden')}
+            className={controlClass}
           >
             Cancelar
           </button>

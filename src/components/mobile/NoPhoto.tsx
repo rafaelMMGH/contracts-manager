@@ -9,7 +9,7 @@ export default function NoPhoto({ className, compact = false }: { className?: st
   return (
     <div
       className={cn(
-        'flex h-full w-full flex-col items-center justify-center gap-2 bg-[linear-gradient(160deg,rgb(var(--brand-50))_0%,rgb(var(--brand-100))_100%)] text-brand-600',
+        'flex h-full w-full flex-col items-center justify-center gap-2 bg-shade/[0.04] text-text-muted',
         className
       )}
     >

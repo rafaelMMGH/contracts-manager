@@ -307,7 +307,7 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
         width={640}
         footer={
           <>
-            <button type="button" onClick={closeSheet} className={cn(controlClass, 'max-md:hidden')}>
+            <button type="button" onClick={closeSheet} className={controlClass}>
               Cancelar
             </button>
             <button

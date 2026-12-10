@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { CONTRACT_STATE_LABEL } from '@/lib/contractStates'
+import { CONTRACT_STATE_LABEL, HOUSE_STATUS_DOT } from '@/lib/contractStates'
 import type { MobileBadgeStatus } from './housePlaceholders'
 
 type StatusBadgeProps = {
@@ -19,31 +19,20 @@ const LABELS: Record<MobileBadgeStatus, string> = {
   mantenimiento: 'Mantenimiento',
 }
 
-const STYLES = {
-  default: {
-    disponible: 'bg-emerald-50 text-emerald-700',
-    apartado: 'bg-slate-100 text-slate-700',
-    rentado: 'bg-yellow-50 text-yellow-800',
-    por_vencer: 'bg-red-50 text-red-700',
-    vencido: 'bg-red-50 text-red-800',
-    mantenimiento: 'bg-blue-50 text-blue-900',
-  },
-  onImage: {
-    disponible:
-      'border-emerald-100/55 bg-emerald-800/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
-    apartado:
-      'border-slate-100/50 bg-slate-700/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
-    rentado:
-      'border-yellow-100/50 bg-yellow-800/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
-    por_vencer:
-      'border-red-100/55 bg-red-800/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
-    vencido:
-      'border-red-100/55 bg-red-950/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
-    mantenimiento:
-      'border-sky-100/45 bg-blue-950/75 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
-  },
-} as const
+/** Same dots as the web's status chips: only the dot carries the status color. */
+const DOT: Record<MobileBadgeStatus, string> = {
+  disponible: HOUSE_STATUS_DOT.AVAILABLE,
+  apartado: HOUSE_STATUS_DOT.RESERVED,
+  rentado: HOUSE_STATUS_DOT.RENTED,
+  mantenimiento: HOUSE_STATUS_DOT.MAINTENANCE,
+  por_vencer: 'bg-warn-fill',
+  vencido: 'bg-crit',
+}
 
+/**
+ * The web's outlined status chip. On a photo it is a solid surface pill, so it
+ * reads on any image without glass.
+ */
 export default function StatusBadge({
   status,
   variant = 'default',
@@ -58,14 +47,15 @@ export default function StatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full font-medium leading-none',
+        'inline-flex items-center gap-1.5 whitespace-nowrap border bg-surface font-medium leading-none text-text-primary',
+        status === 'apartado' ? 'border-dashed border-border' : 'border-border',
         variant === 'onImage'
-          ? 'border px-3.5 py-2 text-[12.5px]'
-          : 'px-2.5 py-1 text-[12px]',
-        STYLES[variant][status],
+          ? 'h-8 rounded-full border-transparent px-3 text-[12.5px]'
+          : 'h-6 rounded-md px-2 text-[12px]',
         className
       )}
     >
+      <span className={cn('size-1.5 shrink-0 rounded-full', DOT[status])} aria-hidden />
       {label}
     </span>
   )

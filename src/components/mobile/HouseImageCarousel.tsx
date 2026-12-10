@@ -130,7 +130,7 @@ export default function HouseImageCarousel({
               className={cn(
                 'pointer-events-auto size-1.5 rounded-full transition-[width,background-color] duration-200',
                 i === index
-                  ? 'w-4 bg-surface'
+                  ? 'w-4 bg-white'
                   : 'bg-white/55 hover:bg-white/80'
               )}
               aria-label={`Ir a foto ${i + 1}`}

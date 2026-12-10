@@ -47,7 +47,7 @@ export function IconAction({
         onClick={a.unavailable ? undefined : a.onSelect}
         disabled={disabled}
         className={cn(
-          'inline-flex size-8 items-center justify-center rounded-lg text-text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/40 disabled:opacity-50',
+          'inline-flex size-8 items-center justify-center rounded-lg text-text-muted transition-colors disabled:opacity-50',
           a.unavailable
             ? 'cursor-default opacity-40'
             : a.destructive

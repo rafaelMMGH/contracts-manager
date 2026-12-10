@@ -29,14 +29,14 @@ export default function AppHeaderBar({ user, className }: AppHeaderBarProps) {
       <button
         type="button"
         onClick={() => profileSheet?.openProfile()}
-        className="flex size-12 shrink-0 items-center justify-center rounded-full glass-orb text-[14px] font-semibold transition-transform active:scale-[0.96]"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-text-primary text-[14px] font-semibold text-surface transition-transform active:scale-[0.96]"
         aria-label="Perfil"
       >
         {avatar}
       </button>
       <button
         type="button"
-        className="liquid-glass flex size-12 shrink-0 items-center justify-center rounded-full text-text-secondary transition-transform active:scale-[0.96]"
+        className="liquid-glass flex size-11 shrink-0 items-center justify-center rounded-full text-text-secondary transition-transform active:scale-[0.96]"
         aria-label="Notificaciones"
       >
         <Bell className="size-[18px]" strokeWidth={1.75} />

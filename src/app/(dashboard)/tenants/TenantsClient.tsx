@@ -210,8 +210,8 @@ function TenantMobileCard({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-[28px]',
-        deleteRevealed && 'bg-[#FF3B30]'
+        'relative overflow-hidden rounded-[20px]',
+        deleteRevealed && 'bg-crit'
       )}
     >
       <button
@@ -221,9 +221,9 @@ function TenantMobileCard({
           onRequestDelete()
         }}
         className={cn(
-          'absolute inset-y-0 right-0 flex w-[88px] items-center justify-center rounded-r-[28px] text-white transition-opacity duration-150',
+          'absolute inset-y-0 right-0 flex w-[88px] items-center justify-center rounded-r-[20px] text-white transition-opacity duration-150',
           deleteRevealed
-            ? 'bg-[#FF3B30] active:bg-[#E0352B]'
+            ? 'bg-crit active:bg-crit/90'
             : 'pointer-events-none bg-transparent opacity-0'
         )}
         aria-label={`Eliminar a ${tenant.fullName}`}
@@ -247,11 +247,10 @@ function TenantMobileCard({
           }
         }}
         className={cn(
-          'relative z-[1] flex gap-3.5 rounded-[28px] p-3.5 origin-center',
+          'relative z-[1] flex gap-3.5 rounded-[20px] p-3.5 origin-center',
           'liquid-glass-tile',
-          offset < 0 && 'liquid-glass-tile--opaque',
           'select-none touch-pan-y [-webkit-user-select:none] [-webkit-touch-callout:none]',
-          'outline-none focus-visible:ring-2 focus-visible:ring-brand-500/35'
+          'focus-inset'
         )}
         style={{
           transform: `translate3d(${offset}px, 0, 0)`,
@@ -263,7 +262,7 @@ function TenantMobileCard({
         aria-label={`${tenant.fullName}. Mantén pulsado para editar. Desliza a la izquierda para eliminar.`}
       >
         <div
-          className="flex size-[5.25rem] shrink-0 items-center justify-center rounded-[22px] glass-orb text-[22px] font-semibold tracking-tight md:bg-brand-700 md:text-white"
+          className="flex size-16 shrink-0 items-center justify-center rounded-xl glass-orb text-[18px] font-semibold tracking-tight"
           aria-hidden
         >
           {initials(tenant.fullName)}
@@ -282,17 +281,17 @@ function TenantMobileCard({
           <div className="mt-2.5 flex min-w-0 items-center gap-2.5 text-text-muted">
             <span className="flex min-w-0 max-w-[42%] items-center gap-1">
               <Phone className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="truncate text-[11px] tabular-nums leading-none">
+              <span className="truncate text-[12px] tabular-nums leading-none">
                 {phone}
               </span>
             </span>
             <span className="flex min-w-0 flex-1 items-center gap-1">
               <Mail className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="truncate text-[11px] leading-none">{email}</span>
+              <span className="truncate text-[12px] leading-none">{email}</span>
             </span>
             <span className="flex shrink-0 items-center gap-1 rounded-full bg-shade/[0.06] px-2 py-1">
               <List className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="text-[11px] font-medium tabular-nums leading-none text-text-primary">
+              <span className="text-[12px] font-medium tabular-nums leading-none text-text-primary">
                 {tenant._count.contracts}
               </span>
             </span>
@@ -410,7 +409,7 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
       {tenants.length === 0 ? (
         <div className="-mb-28 flex min-h-0 flex-1 flex-col pb-28 md:hidden">
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <div className="mb-4 flex size-16 items-center justify-center rounded-full liquid-glass">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-shade/[0.045]">
               <UsersRound
                 className="size-7 text-text-muted"
                 strokeWidth={1.6}
@@ -571,7 +570,7 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
         width={640}
         footer={
           <>
-            <button type="button" onClick={closeSheet} className={cn(controlClass, 'max-md:hidden')}>
+            <button type="button" onClick={closeSheet} className={controlClass}>
               Cancelar
             </button>
             <button

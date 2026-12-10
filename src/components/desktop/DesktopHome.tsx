@@ -117,7 +117,7 @@ function EmptyLine({ children }: { children: React.ReactNode }) {
 }
 
 /** One line under the greeting: what needs you, then the month's rent. */
-function buildSummary(visible: AttentionItem[], snoozed: number, kpis: DesktopKpi[]) {
+export function buildSummary(visible: AttentionItem[], snoozed: number, kpis: DesktopKpi[]) {
   const pending = visible.length;
   const urgent = visible.filter((i) => i.severity === "crit").length;
   let first: string;
@@ -143,10 +143,19 @@ function buildSummary(visible: AttentionItem[], snoozed: number, kpis: DesktopKp
   return `${first} ${second}`;
 }
 
-/** Cartera at a glance: three compact tiles beside the greeting. */
-function KpiTiles({ kpis }: { kpis: DesktopKpi[] }) {
+/** Cartera at a glance: three compact tiles beside the greeting (scrolling on phones). */
+export function KpiTiles({ kpis, scroll = false }: { kpis: DesktopKpi[]; scroll?: boolean }) {
   return (
-    <ul aria-label="Cartera" className="grid grid-cols-3 gap-2.5">
+    <ul
+      aria-label="Cartera"
+      className={cn(
+        "grid gap-2.5",
+        // Phones: the tiles scroll sideways at a readable width.
+        scroll
+          ? "-mx-5 grid-flow-col auto-cols-[minmax(156px,44%)] overflow-x-auto px-5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          : "grid-cols-3"
+      )}
+    >
       {kpis.map((kpi, i) => {
         const Icon = KPI_ICON[kpi.id];
         return (

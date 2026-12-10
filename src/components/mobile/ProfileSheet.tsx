@@ -14,6 +14,7 @@ import {
   Pencil,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ThemeChoiceInline } from '@/components/ThemeChoice'
 
 type ProfileSheetProps = {
   open: boolean
@@ -57,9 +58,7 @@ function GlassCard({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-[22px] border border-white/70',
-        'bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_rgb(var(--tint)/0.12)]',
-        'backdrop-blur-xl backdrop-saturate-150',
+        'overflow-hidden rounded-[20px] border border-border bg-surface',
         className
       )}
     >
@@ -77,11 +76,11 @@ function ShellList({
 }) {
   return (
     <GlassCard>
-      <ul className="divide-y divide-shade/[0.06]">
+      <ul className="divide-y divide-border">
         {rows.map((row) => {
           const content = (
             <>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-brand-700">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-shade/[0.045] text-text-secondary">
                 <row.icon className="size-[18px]" strokeWidth={1.75} />
               </span>
               <span className="min-w-0 flex-1 text-[15px] font-medium text-text-primary">
@@ -137,8 +136,7 @@ export default function ProfileSheet({
       <Drawer.Portal>
         <Drawer.Backdrop
           className={cn(
-            'apple-drawer-backdrop fixed inset-0 z-50 bg-black/28',
-            'supports-backdrop-filter:backdrop-blur-sm md:hidden'
+            'apple-drawer-backdrop fixed inset-0 z-50 bg-black/30 md:hidden'
           )}
         />
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center md:hidden">
@@ -146,10 +144,8 @@ export default function ProfileSheet({
             className={cn(
               'apple-drawer-popup',
               'relative flex max-h-[min(92dvh,820px)] w-full flex-col overflow-hidden outline-none',
-              'rounded-t-[28px] border-t border-white/60',
-              'bg-[linear-gradient(165deg,rgba(255,255,255,0.72)_0%,rgba(238,247,251,0.88)_100%)]',
-              'shadow-[0_-12px_40px_rgba(15,23,42,0.12)] backdrop-blur-2xl backdrop-saturate-150',
-              'supports-[backdrop-filter]:bg-[linear-gradient(165deg,rgba(255,255,255,0.55)_0%,rgba(238,247,251,0.72)_100%)]'
+              'rounded-t-[20px] bg-bg',
+              'shadow-[0_-12px_40px_rgb(var(--tint)/0.14)]'
             )}
           >
             <Drawer.Content className="flex max-h-[min(92dvh,820px)] flex-col outline-none">
@@ -161,7 +157,7 @@ export default function ProfileSheet({
                   />
                 </div>
                 <div className="flex w-full items-center px-5 pb-3 pt-1">
-                  <Drawer.Title className="text-[22px] font-semibold tracking-tight text-text-primary">
+                  <Drawer.Title className="text-[20px] font-semibold tracking-tight text-text-primary">
                     Configuración
                   </Drawer.Title>
                   <Drawer.Description className="sr-only">
@@ -174,7 +170,7 @@ export default function ProfileSheet({
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <GlassCard className="p-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="flex size-14 shrink-0 items-center justify-center rounded-full glass-orb text-[15px] font-semibold">
+                    <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-text-primary text-[15px] font-semibold text-surface">
                       {initials(user.name)}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -191,12 +187,17 @@ export default function ProfileSheet({
                     </div>
                     <button
                       type="button"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-shade/[0.04] text-text-secondary transition-transform active:scale-[0.96]"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-shade/[0.045] text-text-secondary transition-transform active:scale-[0.96]"
                       aria-label="Editar perfil"
                     >
                       <Pencil className="size-4" strokeWidth={1.75} />
                     </button>
                   </div>
+                </GlassCard>
+
+                <GlassCard className="p-4">
+                  <p className="pb-2.5 text-[13px] text-text-muted">Tema</p>
+                  <ThemeChoiceInline />
                 </GlassCard>
 
                 <ShellList
@@ -209,7 +210,7 @@ export default function ProfileSheet({
                 <button
                   type="button"
                   onClick={() => signOut({ callbackUrl: '/login' })}
-                  className="liquid-glass-brand flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-[15px] font-medium text-white transition-transform active:scale-[0.98]"
+                  className="liquid-glass flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[15px] font-medium text-text-primary transition-transform active:scale-[0.98]"
                 >
                   <LogOut className="size-4" strokeWidth={2} />
                   Cerrar sesión

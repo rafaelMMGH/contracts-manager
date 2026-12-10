@@ -88,10 +88,7 @@ type MobileHouseDetailProps = {
 type OpenContract = 'create' | 'renew' | { edit: string } | null
 
 const ctaButtonClassName = cn(
-  'relative z-[1] inline-flex shrink-0 items-center justify-center rounded-full liquid-glass-brand px-6 py-3.5',
-  'text-[15px] font-semibold text-white',
-  'shadow-[0_8px_20px_rgb(var(--tint)/0.32)]',
-  'transition-all duration-150 hover:brightness-105 active:scale-[0.98]'
+  'btn-primary relative z-[1] min-h-11 shrink-0 justify-center px-6 text-[15px] font-semibold'
 )
 
 export default function MobileHouseDetail({
@@ -286,7 +283,7 @@ export default function MobileHouseDetail({
       <div className="property-detail-cta-bar md:hidden">
         <div className="relative z-[1] min-w-0 flex-1">
           {house.rentMxn != null ? (
-            <p className="tabular text-[22px] font-semibold leading-none tracking-tight text-brand-600">
+            <p className="tabular text-[22px] font-semibold leading-none tracking-tight text-text-primary">
               {formatRent(house.rentMxn)}
               <span className="ml-1 text-[12px] font-medium text-text-muted">
                 / mes
@@ -414,28 +411,28 @@ export default function MobileHouseDetail({
       >
         <div
           className={cn(
-            'property-detail-sheet liquid-glass-tile md:hidden relative z-10 -mx-4 -mt-10 -mb-28 flex min-h-0 flex-1 flex-col',
-            'rounded-t-[32px] px-5 pt-6',
+            'property-detail-sheet md:hidden relative z-10 -mx-4 -mt-5 -mb-28 flex min-h-0 flex-1 flex-col',
+            'rounded-t-[20px] border-t border-border bg-bg px-4 pt-5',
             showCtaBar
               ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]'
               : 'pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]'
           )}
         >
-          <h1 className="text-[24px] font-semibold tracking-tight text-text-primary text-balance">
+          <h1 className="text-[22px] font-semibold tracking-tight text-text-primary text-balance">
             {house.title}
           </h1>
           <p className="mt-1.5 text-[13px] leading-snug text-text-muted">
             {house.address}, {house.city}
           </p>
 
-          <div className="-mx-2.5 mt-5 grid grid-cols-3 gap-1.5">
+          <div className="mt-5 grid grid-cols-3 gap-2">
             {stats.map(({ label, value, icon: Icon }) => (
               <div
                 key={label}
-                className="liquid-glass min-w-0 rounded-[24px] px-3 py-6"
+                className="liquid-glass-tile min-w-0 rounded-[20px] px-3 py-4"
               >
                 <Icon
-                  className="size-5 text-brand-500"
+                  className="size-5 text-text-secondary"
                   strokeWidth={1.75}
                   aria-hidden
                 />
@@ -495,7 +492,7 @@ export default function MobileHouseDetail({
         width={640}
         footer={
           <>
-            <button type="button" onClick={() => setEditHouseOpen(false)} className={cn(controlClass, 'max-md:hidden')}>
+            <button type="button" onClick={() => setEditHouseOpen(false)} className={controlClass}>
               Cancelar
             </button>
             <button

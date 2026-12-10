@@ -72,7 +72,7 @@ export function ChoicePills({
             />
             <span
               className={cn(
-                'flex h-9 items-center rounded-full border border-border bg-white px-3.5 text-[13px] font-medium text-text-secondary transition-colors max-md:h-11 max-md:px-4',
+                'flex h-9 items-center rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium text-text-secondary transition-colors max-md:h-11 max-md:px-4',
                 'hover:text-text-primary peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-checked:text-white',
                 'peer-focus-visible:[outline:2px_solid_rgb(var(--brand-600))] peer-focus-visible:[outline-offset:2px]'
               )}
@@ -89,7 +89,7 @@ export function ChoicePills({
 /** A titled group of optional fields. */
 export function OptionalSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section role="group" aria-label={title} className="space-y-3 border-t border-black/[0.06] pt-4">
+    <section role="group" aria-label={title} className="space-y-3 border-t border-shade/[0.06] pt-4">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-text-primary">{title}</h3>
         <span className="text-[12px] text-text-muted">Opcional</span>
@@ -107,7 +107,7 @@ export function InitialsTile({ name }: { name: string }) {
       aria-hidden
       className={cn(
         'flex size-16 shrink-0 items-center justify-center rounded-xl border text-[18px] font-semibold text-text-secondary',
-        empty ? 'border-dashed border-black/20 bg-white' : 'border-transparent bg-black/[0.04]'
+        empty ? 'border-dashed border-shade/20 bg-surface' : 'border-transparent bg-shade/[0.04]'
       )}
     >
       {empty ? <UserRound className="size-5" strokeWidth={1.8} /> : initials(name)}
@@ -118,7 +118,7 @@ export function InitialsTile({ name }: { name: string }) {
 /** Label and value side by side; what doesn't exist yet reads "Aún no". */
 export function Facts({ items }: { items: [label: string, value?: string][] }) {
   return (
-    <dl className="grid auto-cols-fr grid-flow-col divide-x divide-black/[0.08]">
+    <dl className="grid auto-cols-fr grid-flow-col divide-x divide-shade/[0.08]">
       {items.map(([label, value]) => (
         <div key={label} className="min-w-0 px-3 first:pl-0 last:pr-0">
           <dt className="text-[12px] text-text-secondary">{label}</dt>
@@ -140,7 +140,7 @@ export function NextSteps({
   items: string[]
 }) {
   return (
-    <section className="rounded-xl bg-black/[0.035] p-4">
+    <section className="rounded-xl bg-shade/[0.035] p-4">
       <h3 className="text-[13px] font-semibold text-text-primary">{title}</h3>
       <p className="text-[12px] text-text-secondary">{description}</p>
       <div className="mt-3">

@@ -2,7 +2,7 @@
 
 import { firstLetter } from '@/lib/tableGroups'
 import { useRouter } from 'next/navigation'
-import { FilePlus2, FileText, Home, Plus } from 'lucide-react'
+import { Eye, FilePlus2, FileText, Home, Plus } from 'lucide-react'
 import Link from 'next/link'
 import TablePage, {
   TableIdentity,
@@ -134,8 +134,8 @@ export default function ContractsTable({
           },
         ]}
         rowActions={(h) => [
+          { label: 'Ver inmueble', icon: Eye, onSelect: () => router.push(`/houses/${h.id}`) },
           { label: 'Crear contrato', icon: FilePlus2, onSelect: () => router.push(`/houses/${h.id}?contrato=nuevo`) },
-          { label: 'Ver inmueble', icon: Home, onSelect: () => router.push(`/houses/${h.id}`) },
         ]}
         exportName="inmuebles-sin-contrato"
         exportColumns={[
@@ -225,8 +225,8 @@ export default function ContractsTable({
         },
       ]}
       rowActions={(r) => [
+        { label: 'Ver inmueble', icon: Eye, onSelect: () => router.push(`/houses/${r.houseId}`) },
         { label: 'Ver PDF', icon: FileText, onSelect: () => openContractPdf(r.id) },
-        { label: 'Ver inmueble', icon: Home, onSelect: () => router.push(`/houses/${r.houseId}`) },
       ]}
       exportName="contratos"
       exportColumns={[

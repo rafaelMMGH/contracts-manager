@@ -552,7 +552,7 @@ export default function MobileHouseDetail({
             <AlertDialogAction
               onClick={handleDeleteHouse}
               disabled={isPending}
-              className="bg-crit text-white hover:bg-[#991B1B]"
+              className="bg-crit text-white hover:bg-crit/85"
             >
               {isPending ? 'Eliminando…' : 'Eliminar'}
             </AlertDialogAction>

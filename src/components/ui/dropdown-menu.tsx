@@ -45,9 +45,9 @@ function DropdownMenuContent({
             // Apple-style menu: near-solid surface for contrast over photo headers
             "z-50 max-h-(--available-height) w-max min-w-56 origin-(--transform-origin)",
             "overflow-x-hidden overflow-y-auto rounded-[14px] p-1.5",
-            "bg-white/90 text-black",
-            "border border-black/6",
-            "shadow-[0_8px_28px_rgba(15,23,42,0.12),0_2px_6px_rgba(0,0,0,0.05)]",
+            "bg-surface text-text-primary",
+            "border border-shade/6",
+            "shadow-[0_8px_28px_rgb(var(--tint)/0.14),0_2px_6px_rgb(var(--tint)/0.06)]",
             "duration-100 outline-none",
             "data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
             "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
@@ -77,7 +77,7 @@ function DropdownMenuLabel({
       data-slot="dropdown-menu-label"
       data-inset={inset}
       className={cn(
-        "px-3 py-1.5 text-xs font-medium tracking-wide text-[#727272] data-inset:pl-9",
+        "px-3 py-1.5 text-xs font-medium tracking-wide text-text-muted data-inset:pl-9",
         className
       )}
       {...props}
@@ -102,8 +102,8 @@ function DropdownMenuItem({
       className={cn(
         // ~44pt touch rows, left-aligned icon + label, soft highlight (not heavy card chrome)
         "group/dropdown-menu-item relative flex min-h-11 cursor-default items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] font-medium tracking-tight outline-hidden select-none",
-        "text-black",
-        "focus:bg-black/[0.06] focus:text-black",
+        "text-text-primary",
+        "focus:bg-shade/[0.06] focus:text-text-primary",
         "data-inset:pl-9",
         "data-[variant=destructive]:text-crit",
         "data-[variant=destructive]:focus:bg-crit/10 data-[variant=destructive]:focus:text-crit",
@@ -135,15 +135,15 @@ function DropdownMenuSubTrigger({
       data-inset={inset}
       className={cn(
         "flex min-h-11 cursor-default items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] font-medium tracking-tight outline-hidden select-none",
-        "text-black focus:bg-black/[0.06] focus:text-black",
-        "data-inset:pl-9 data-popup-open:bg-black/[0.06] data-open:bg-black/[0.06]",
+        "text-text-primary focus:bg-shade/[0.06] focus:text-text-primary",
+        "data-inset:pl-9 data-popup-open:bg-shade/[0.06] data-open:bg-shade/[0.06]",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5 [&_svg]:text-brand-500",
         className
       )}
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto size-4 text-[#727272]" />
+      <ChevronRightIcon className="ml-auto size-4 text-text-muted" />
     </MenuPrimitive.SubmenuTrigger>
   )
 }
@@ -184,7 +184,7 @@ function DropdownMenuCheckboxItem({
       data-inset={inset}
       className={cn(
         "relative flex min-h-11 cursor-default items-center gap-3 rounded-[10px] py-2.5 pr-10 pl-3 text-[15px] font-medium tracking-tight outline-hidden select-none",
-        "text-black focus:bg-black/[0.06] focus:text-black",
+        "text-text-primary focus:bg-shade/[0.06] focus:text-text-primary",
         "data-inset:pl-9 data-disabled:pointer-events-none data-disabled:opacity-40",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
         className
@@ -228,7 +228,7 @@ function DropdownMenuRadioItem({
       data-inset={inset}
       className={cn(
         "relative flex min-h-11 cursor-default items-center gap-3 rounded-[10px] py-2.5 pr-10 pl-3 text-[15px] font-medium tracking-tight outline-hidden select-none",
-        "text-black focus:bg-black/[0.06] focus:text-black",
+        "text-text-primary focus:bg-shade/[0.06] focus:text-text-primary",
         "data-inset:pl-9 data-disabled:pointer-events-none data-disabled:opacity-40",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
         className
@@ -255,7 +255,7 @@ function DropdownMenuSeparator({
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("mx-2 my-1.5 h-px bg-black/[0.08]", className)}
+      className={cn("mx-2 my-1.5 h-px bg-shade/[0.08]", className)}
       {...props}
     />
   )
@@ -269,7 +269,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-[#727272] group-focus/dropdown-menu-item:text-[#727272]",
+        "ml-auto text-xs tracking-widest text-text-muted group-focus/dropdown-menu-item:text-text-muted",
         className
       )}
       {...props}

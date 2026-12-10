@@ -289,7 +289,7 @@ export default function HouseFormFields({
         <input type="hidden" name="status" value="AVAILABLE" />
       )}
 
-      <div className="space-y-4 border-t border-black/[0.06] pt-4">
+      <div className="space-y-4 border-t border-shade/[0.06] pt-4">
         <div className="grid grid-cols-2 gap-x-3 gap-y-4">
           <FormField label="Calle" required>
             <input

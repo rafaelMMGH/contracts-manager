@@ -424,9 +424,9 @@ function MapFloatingCard({
   return (
     <article
       className={cn(
-        'overflow-hidden rounded-xl bg-white',
+        'overflow-hidden rounded-xl bg-surface',
         'shadow-[0_10px_32px_rgba(15,23,42,0.16)]',
-        'ring-1 ring-black/[0.06]'
+        'ring-1 ring-shade/[0.06]'
       )}
     >
       <div

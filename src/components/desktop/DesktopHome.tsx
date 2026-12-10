@@ -50,13 +50,13 @@ const RECENT_ICON: Record<RecentKind, LucideIcon> = {
 };
 
 const rowLink =
-  "home-row focus-inset flex w-full items-center gap-3 px-5 py-3 transition-colors hover:bg-black/[0.025]";
+  "home-row focus-inset flex w-full items-center gap-3 px-5 py-3 transition-colors hover:bg-shade/[0.025]";
 
 /** Neutral icon square used by every list on the web home. */
 function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <span
-      className="home-row-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-text-secondary"
+      className="home-row-icon flex size-8 shrink-0 items-center justify-center rounded-lg bg-shade/[0.04] text-text-secondary"
       aria-hidden
     >
       <Icon className="size-4" strokeWidth={1.8} />
@@ -84,7 +84,7 @@ function Panel({
   return (
     <section
       aria-labelledby={id}
-      className="enter-rise flex flex-col overflow-hidden rounded-[20px] border border-border bg-white"
+      className="enter-rise flex flex-col overflow-hidden rounded-[20px] border border-border bg-surface"
       style={{ ["--d" as string]: `${delay}ms` }}
     >
       <div className="flex items-baseline gap-2 px-5 pb-2 pt-4">
@@ -152,7 +152,7 @@ function KpiTiles({ kpis }: { kpis: DesktopKpi[] }) {
         return (
           <li
             key={kpi.id}
-            className="enter-rise min-w-0 rounded-[20px] border border-border bg-white px-4 py-3"
+            className="enter-rise min-w-0 rounded-[20px] border border-border bg-surface px-4 py-3"
             style={{ ["--d" as string]: `${180 + i * 60}ms` }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -277,7 +277,7 @@ export default function DesktopHome({
                 {running.rows.map((c, i) => (
                   <li key={c.id}>
                     <Link href={`/houses/${c.houseId}`} className={rowLink}>
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[12px] font-semibold text-text-secondary">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-shade/[0.05] text-[12px] font-semibold text-text-secondary">
                         {c.initials}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -295,7 +295,7 @@ export default function DesktopHome({
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={Math.round(c.progress * 100)}
-                          className="h-1 overflow-hidden rounded-full bg-black/[0.07]"
+                          className="h-1 overflow-hidden rounded-full bg-shade/[0.07]"
                         >
                           <div
                             className={cn(

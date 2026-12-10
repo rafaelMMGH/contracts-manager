@@ -33,7 +33,7 @@ export default async function DashboardLayout({
             initialCollapsed={sidebarCollapsed}
           />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden md:my-2 md:mr-2 md:rounded-xl md:border md:border-border md:bg-white">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden md:my-2 md:mr-2 md:rounded-xl md:border md:border-border md:bg-surface">
           <div className="hidden md:block">
             <TopHeader />
           </div>

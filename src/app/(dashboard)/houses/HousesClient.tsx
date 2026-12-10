@@ -65,7 +65,9 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
   const [isPending, startTransition] = useTransition()
   const [canSubmitHouse, setCanSubmitHouse] = useState(false)
   const [tab, setTab] = useState('all')
-  const [ownerId, setOwnerId] = useState('')
+  // "Ver inmuebles" on an owner lands here with ?propietario=<id>.
+  const searchParams = useSearchParams()
+  const [ownerId, setOwnerId] = useState(() => searchParams.get('propietario') ?? '')
   const [type, setType] = useState('')
   const deletingHouse = houses.find(h => h.id === deletingId)
 
@@ -76,7 +78,6 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
   useRegisterMobileCreate('Nuevo inmueble', BuildingComplexPlus, openCreate)
 
   // "Nuevo inmueble" links elsewhere in the app land here with ?nuevo=1.
-  const searchParams = useSearchParams()
   useEffect(() => {
     if (searchParams.get('nuevo') !== '1') return
     // Syncing from the URL: the link can be clicked while already on /houses.
@@ -235,9 +236,16 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
         rowActions={(h) => [
           { label: 'Ver inmueble', icon: Eye, onSelect: () => router.push(`/houses/${h.id}`) },
           { label: 'Editar', icon: Pencil, onSelect: () => openEdit(h) },
-          ...(h.status !== 'RENTED' && !h.hasContract
-            ? [{ label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDeletingId(h.id) }]
-            : []),
+          {
+            label: 'Eliminar',
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => setDeletingId(h.id),
+            unavailable:
+              h.status === 'RENTED' || h.hasContract
+                ? 'No se puede eliminar: tiene contratos'
+                : undefined,
+          },
         ]}
         exportName="inmuebles"
         exportColumns={[
@@ -348,7 +356,7 @@ export default function HousesClient({ houses, owners }: { houses: House[]; owne
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-crit text-white hover:bg-[#991B1B]">
+            <AlertDialogAction onClick={handleDelete} className="bg-crit text-white hover:bg-crit/85">
               Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>

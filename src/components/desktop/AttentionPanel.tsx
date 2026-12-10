@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useMemo, useState, useSyncExternalStore, useTransition } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import { toast } from 'sonner'
 import { BellOff, DoorOpen, FileText, FileSignature, FileWarning, Home, Pencil, PenLine, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
 import { openContractPdf } from '@/lib/openContractPdf'
@@ -105,7 +105,7 @@ export function useAttentionQueue(items: AttentionItem[]) {
 const SEVERITY: Record<AttentionSeverity, { badge: string; count: string }> = {
   crit: { badge: 'bg-crit/10 text-crit', count: 'text-crit' },
   warn: { badge: 'bg-warn-fill/[0.14] text-warn', count: 'text-warn' },
-  notice: { badge: 'bg-black/[0.045] text-text-secondary', count: 'text-text-primary' },
+  notice: { badge: 'bg-shade/[0.045] text-text-secondary', count: 'text-text-primary' },
 }
 
 /** Horizon buckets, unsigned leases and houses rented without a contract, so every row is counted somewhere. */
@@ -291,7 +291,17 @@ function AttentionRow({
   )
 }
 
-/** 60-day horizon: four buckets that double as a filter for the list below. */
+const DOT: Record<AttentionSeverity, string> = {
+  crit: 'bg-crit',
+  warn: 'bg-warn-fill',
+  notice: 'bg-text-muted',
+}
+
+/**
+ * The queue at a glance, and its filter. Two groups: the 60-day horizon
+ * (by how close the end is) and paperwork (unsigned, rented without contract).
+ * Empty buckets recede so the ones with work stand out.
+ */
 function Horizon({
   items,
   filter,
@@ -307,56 +317,92 @@ function Horizon({
     return c
   }, [items])
 
+  // One white card slides to the selected band, across both groups.
+  const stripRef = useRef<HTMLDivElement>(null)
+  const [indicator, setIndicator] = useState<{ x: number; w: number } | null>(null)
+  useLayoutEffect(() => {
+    const strip = stripRef.current
+    if (!strip) return
+    const place = () => {
+      const el = filter ? strip.querySelector<HTMLElement>(`[data-band="${filter}"]`) : null
+      setIndicator((prev) => (el ? { x: el.offsetLeft, w: el.offsetWidth } : prev))
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(strip)
+    return () => ro.disconnect()
+  }, [filter])
+
+  const band = (b: (typeof BANDS)[number], i: number, first: boolean) => {
+    const n = counts[b.id]
+    const selected = filter === b.id
+    return (
+      <button
+        key={b.id}
+        data-band={b.id}
+        type="button"
+        aria-pressed={selected}
+        // Empty bands stay focusable (aria-disabled, not disabled) so keyboard and
+        // screen-reader users can still hear "0 contratos".
+        aria-disabled={n === 0 && !selected ? true : undefined}
+        onClick={() => {
+          if (n === 0 && !selected) return
+          onFilter(selected ? null : b.id)
+        }}
+        className={cn(
+          'press focus-inset relative min-w-0 rounded-[10px] px-3.5 py-2.5 text-left transition-colors',
+          // Inset hairline between bands, hidden next to the selected card.
+          !first &&
+            'before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-shade/[0.07] before:transition-opacity',
+          !selected && n > 0 && 'hover:bg-shade/[0.035]',
+          n === 0 && 'cursor-default'
+        )}
+      >
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-[12.5px] text-text-secondary">
+          <span
+            aria-hidden
+            className={cn('size-1.5 shrink-0 rounded-full', n > 0 ? DOT[b.severity] : 'bg-shade/[0.14]')}
+          />
+          {b.label}
+        </span>
+        <span
+          className={cn(
+            'mt-1 block text-[20px] leading-tight tabular-nums tracking-[-0.02em]',
+            n > 0 ? cn('font-semibold', SEVERITY[b.severity].count) : 'font-medium text-shade/45'
+          )}
+        >
+          <Roll text={String(n)} delay={380 + i * 45} />
+          <span className="sr-only"> {n === 1 ? 'contrato' : 'contratos'}</span>
+        </span>
+      </button>
+    )
+  }
+
+  const horizon = BANDS.slice(0, 4)
+  const paperwork = BANDS.slice(4)
+  // The hairlines on either side of the selected card step aside.
+  const segment =
+    'grid rounded-[12px] bg-shade/[0.03] p-0.5 [&>[aria-pressed=true]+*]:before:opacity-0 [&>[aria-pressed=true]]:before:opacity-0'
+
   return (
     <div
+      ref={stripRef}
       role="group"
       aria-label="Filtrar vencimientos"
-      className="relative mx-5 grid grid-cols-6 overflow-x-auto rounded-[10px] bg-black/[0.03]"
+      className="relative mx-5 grid grid-cols-[minmax(0,4fr)_minmax(0,2fr)] gap-2 overflow-x-auto"
     >
-      {/* One white card slides to the selected band instead of each band repainting. */}
       <span
         aria-hidden
         className={cn(
-          'band-indicator pointer-events-none absolute inset-y-0 left-0 w-1/6 rounded-[10px] bg-white shadow-[inset_0_0_0_1px_rgb(var(--line)),0_1px_2px_rgb(0_0_0/0.04)]',
-          filter === null && 'opacity-0'
+          'band-indicator pointer-events-none absolute left-0 top-0.5 h-[calc(100%-4px)] rounded-[10px] bg-surface shadow-[0_0_0_1px_rgb(var(--line)),0_1px_2px_rgb(0_0_0/0.05)]',
+          (filter === null || !indicator) && 'opacity-0'
         )}
-        style={{ transform: `translateX(${Math.max(0, BANDS.findIndex((b) => b.id === filter)) * 100}%)` }}
+        style={indicator ? { width: indicator.w, transform: `translateX(${indicator.x}px)` } : undefined}
       />
-      {BANDS.map((band, i) => {
-        const n = counts[band.id]
-        const selected = filter === band.id
-        return (
-          <button
-            key={band.id}
-            type="button"
-            aria-pressed={selected}
-            // Empty bands stay focusable (aria-disabled, not disabled) so keyboard and
-            // screen-reader users can still hear "0 contratos".
-            aria-disabled={n === 0 && !selected ? true : undefined}
-            onClick={() => {
-              if (n === 0 && !selected) return
-              onFilter(selected ? null : band.id)
-            }}
-            className={cn(
-              'press focus-inset relative px-3 py-2.5 text-left transition-colors',
-              i > 0 && 'border-l border-black/[0.06]',
-              !selected && n > 0 && 'hover:bg-black/[0.03]',
-              n === 0 && 'cursor-default'
-            )}
-          >
-            <span className="block whitespace-nowrap text-[12.5px] text-text-muted">{band.label}</span>
-            <span
-              className={cn(
-                'mt-0.5 block text-[20px] font-semibold leading-tight tabular-nums',
-                n > 0 ? SEVERITY[band.severity].count : 'text-text-muted'
-              )}
-            >
-              <Roll text={String(n)} delay={380 + i * 45} />
-              <span className="sr-only"> {n === 1 ? 'contrato' : 'contratos'}</span>
-            </span>
-          </button>
-        )
-      })}
+      <div className={cn(segment, 'grid-cols-4')}>{horizon.map((b, i) => band(b, i, i === 0))}</div>
+      <div className={cn(segment, 'grid-cols-2')}>
+        {paperwork.map((b, i) => band(b, i + horizon.length, i === 0))}
+      </div>
     </div>
   )
 }
@@ -394,7 +440,7 @@ export default function AttentionPanel({
   return (
     <section
       aria-labelledby="vencimientos-title"
-      className="enter-rise flex flex-col overflow-hidden rounded-[20px] border border-border bg-white"
+      className="enter-rise flex flex-col overflow-hidden rounded-[20px] border border-border bg-surface"
       style={{ ['--d' as string]: '300ms' }}
     >
       <div className="flex items-baseline gap-2 px-5 pb-3 pt-4">
@@ -451,7 +497,7 @@ export default function AttentionPanel({
       )}
 
       {snoozedOpen ? (
-        <ul aria-label="Pospuestos" className="divide-y divide-border border-t border-border bg-black/[0.015]">
+        <ul aria-label="Pospuestos" className="divide-y divide-border border-t border-border bg-shade/[0.015]">
           {snoozed.map((item) => (
             <li key={item.key} className="flex items-center gap-3 px-5 py-2.5">
               <BellOff className="size-4 shrink-0 text-text-muted" strokeWidth={1.8} aria-hidden />
@@ -465,7 +511,7 @@ export default function AttentionPanel({
                 type="button"
                 onClick={() => onUnsnooze(item.key)}
                 aria-label={`Reactivar: ${item.subject}`}
-                className="h-8 shrink-0 rounded-lg px-2.5 text-[13px] font-medium text-brand-600 transition-colors hover:bg-black/[0.04]"
+                className="h-8 shrink-0 rounded-lg px-2.5 text-[13px] font-medium text-brand-600 transition-colors hover:bg-shade/[0.04]"
               >
                 Reactivar
               </button>
@@ -479,7 +525,7 @@ export default function AttentionPanel({
           {hidden > 0 || (expanded && filtered.length > MAX_ROWS) ? (
             <button
               onClick={() => setExpanded((v) => !v)}
-              className="focus-inset px-5 py-2.5 text-left text-[13px] font-medium text-brand-600 hover:bg-black/[0.02]"
+              className="focus-inset px-5 py-2.5 text-left text-[13px] font-medium text-brand-600 hover:bg-shade/[0.02]"
             >
               {expanded ? 'Mostrar menos' : `Mostrar ${hidden} más`}
             </button>
@@ -488,7 +534,7 @@ export default function AttentionPanel({
             <button
               onClick={() => setShowSnoozed((v) => !v)}
               aria-expanded={snoozedOpen}
-              className="focus-inset ml-auto px-5 py-2.5 text-[13px] text-text-secondary hover:bg-black/[0.02] hover:text-text-primary"
+              className="focus-inset ml-auto px-5 py-2.5 text-[13px] text-text-secondary hover:bg-shade/[0.02] hover:text-text-primary"
             >
               {snoozedOpen
                 ? 'Ocultar pospuestos'

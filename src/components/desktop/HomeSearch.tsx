@@ -124,10 +124,10 @@ export default function HomeSearch() {
     >
       <div
         className={cn(
-          "flex h-9 items-center gap-2.5 rounded-lg border bg-white px-3 transition-colors duration-150",
+          "flex h-9 items-center gap-2.5 rounded-lg border bg-surface px-3 transition-colors duration-150",
           // Visible focus: the 2px brand ring lives on the field, not the bare input.
           "focus-within:border-brand-600 focus-within:[outline:2px_solid_rgb(var(--brand-600))] focus-within:[outline-offset:2px]",
-          open ? "border-brand-600" : "border-border hover:border-black/20",
+          open ? "border-brand-600" : "border-border hover:border-shade/20",
         )}
       >
         <Search
@@ -167,7 +167,7 @@ export default function HomeSearch() {
       </div>
 
       {open ? (
-        <div className="absolute inset-x-0 top-full mt-2 origin-top animate-[home-search-in_140ms_ease-out] overflow-hidden rounded-xl border border-border bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.22)] motion-reduce:animate-none">
+        <div className="absolute inset-x-0 top-full mt-2 origin-top animate-[home-search-in_140ms_ease-out] overflow-hidden rounded-xl border border-border bg-surface shadow-[0_18px_40px_-16px_rgba(15,23,42,0.22)] motion-reduce:animate-none">
           <CommandScopes list={list} onRefocus={refocus} />
           <CommandResults
             list={list}

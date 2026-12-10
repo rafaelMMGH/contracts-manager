@@ -18,10 +18,10 @@ export const LEASE_STATE_PRIORITY: LeaseState[] = ['vigente', 'sinRenovar', 'pro
 /** Status chips (DESIGN.md › Web shell › status). */
 export const CONTRACT_STATE_STYLE: Record<LeaseState, { chip: string; dot: string }> = {
   borrador: { chip: 'border border-dashed border-border text-text-secondary', dot: 'bg-text-muted' },
-  proximo: { chip: 'bg-black/[0.045] text-text-primary', dot: 'bg-brand-500' },
+  proximo: { chip: 'bg-shade/[0.06] text-text-primary', dot: 'bg-brand-500' },
   vigente: { chip: 'bg-brand-50 text-brand-600', dot: 'bg-brand-500' },
   sinRenovar: { chip: 'bg-crit/10 text-crit', dot: 'bg-crit' },
-  terminado: { chip: 'bg-black/[0.045] text-text-secondary', dot: 'bg-text-muted' },
+  terminado: { chip: 'bg-shade/[0.06] text-text-secondary', dot: 'bg-text-muted' },
 }
 
 export const HOUSE_STATUS_LABEL: Record<HouseDisplayStatus, string> = {

@@ -152,7 +152,7 @@ export default function LeaseActionSheet({
             disabled={pending}
             className={cn(
               'btn-primary disabled:cursor-not-allowed disabled:opacity-50',
-              danger && '![background:#B91C1C] hover:![background:#991B1B]'
+              danger && '![background:rgb(var(--crit))] hover:![background:rgb(var(--crit)/0.85)]'
             )}
           >
             {pending ? copy.pending : copy.submit}
@@ -241,7 +241,7 @@ export default function LeaseActionSheet({
               <option key={r} value={r} />
             ))}
           </datalist>
-          <p className="rounded-xl bg-black/[0.035] p-4 text-[13px] leading-relaxed text-text-secondary">
+          <p className="rounded-xl bg-shade/[0.035] p-4 text-[13px] leading-relaxed text-text-secondary">
             {kind === 'sign'
               ? lease.reopenedSigningDate
                 ? 'Se guarda el PDF corregido y el contrato se bloquea otra vez. El PDF anterior queda en el historial.'

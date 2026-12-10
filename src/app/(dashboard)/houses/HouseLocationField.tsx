@@ -225,7 +225,7 @@ export default function HouseLocationField({
           type="button"
           disabled={disabled || geocoding}
           onClick={locateFromAddress}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-[12px] font-medium text-[#475569] transition hover:border-brand-500/40 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-[12px] font-medium text-text-secondary transition hover:border-brand-500/40 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {geocoding ? (
             <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />
@@ -271,7 +271,7 @@ export default function HouseLocationField({
               type="button"
               onClick={keepCurrentPin}
               disabled={disabled || lat == null}
-              className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[12px] font-medium text-amber-900 disabled:opacity-40"
+              className="rounded-lg border border-amber-300 bg-surface px-2.5 py-1.5 text-[12px] font-medium text-amber-900 disabled:opacity-40"
             >
               Mantener ubicación actual
             </button>
@@ -280,7 +280,7 @@ export default function HouseLocationField({
       ) : null}
 
       {mapOpen ? (
-        <div className="overflow-hidden rounded-xl border border-black/[0.08]">
+        <div className="overflow-hidden rounded-xl border border-shade/[0.08]">
           <div ref={containerRef} className="h-52 w-full" />
           <p className="bg-bg px-3 py-1.5 text-[12px] text-text-muted">
             Arrastra el pin o toca el mapa para ajustar. Sin geocodificación

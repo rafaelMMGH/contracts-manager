@@ -153,7 +153,7 @@ export default function ContractFormFields({ house, tenants, defaults = {} }: Co
         </FormField>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 border-t border-black/[0.06] pt-4">
+      <div className="grid grid-cols-2 gap-x-3 border-t border-shade/[0.06] pt-4">
         <FormField label="Testigo 1" required>
           <input
             name="witnessName"

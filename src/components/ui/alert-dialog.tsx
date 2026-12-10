@@ -61,7 +61,7 @@ function AlertDialogContent({
           ...style,
         }}
         className={cn(
-          "w-[calc(100%-2rem)] max-w-[420px] overflow-hidden rounded-2xl border border-border bg-white shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)] outline-none",
+          "w-[calc(100%-2rem)] max-w-[420px] overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)] outline-none",
           className
         )}
         {...props}
@@ -173,7 +173,7 @@ function AlertDialogCancel({
   return (
     <AlertDialogPrimitive.Close
       data-slot="alert-dialog-cancel"
-      className={cn("h-9 rounded-lg border-border bg-white px-3 text-[13px] text-text-primary hover:bg-black/[0.03] max-md:h-11", className)}
+      className={cn("h-9 rounded-lg border-border bg-surface px-3 text-[13px] text-text-primary hover:bg-shade/[0.03] max-md:h-11", className)}
       render={<Button variant={variant} size={size} />}
       {...props}
     />

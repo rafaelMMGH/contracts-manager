@@ -59,9 +59,9 @@ function SheetChrome({
     <>
       <div className="flex shrink-0 flex-col items-center">
         <div className="flex w-full justify-center pb-1 pt-3">
-          <span className="h-1 w-10 rounded-full bg-black/15" aria-hidden />
+          <span className="h-1 w-10 rounded-full bg-shade/15" aria-hidden />
         </div>
-        <div className="flex w-full items-center justify-center border-b border-black/[0.06] px-4 pb-3.5 pt-1">
+        <div className="flex w-full items-center justify-center border-b border-shade/[0.06] px-4 pb-3.5 pt-1">
           <h2 className="max-w-[70%] truncate text-center text-[17px] font-semibold tracking-tight text-text-primary">
             {title}
           </h2>
@@ -81,7 +81,7 @@ function SheetChrome({
       {hasFooter ? (
         <div
           className={cn(
-            'apple-sheet-footer shrink-0 border-t border-black/[0.06] bg-[#F7F7F7]/95 max-md:bg-white/70 max-md:backdrop-blur-xl px-5 pt-3',
+            'apple-sheet-footer shrink-0 border-t border-shade/[0.06] bg-bg/95 max-md:bg-white/70 max-md:backdrop-blur-xl px-5 pt-3',
             'pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xl'
           )}
         >
@@ -144,7 +144,7 @@ export default function SlideSheet({
               className={cn(
                 'apple-drawer-popup apple-sheet',
                 'relative flex max-h-[min(92dvh,820px)] w-full flex-col overflow-hidden outline-none',
-                'rounded-t-[28px] bg-[#F7F7F7] max-md:bg-[linear-gradient(170deg,#f8fbff_0%,#e9f1fd_100%)]',
+                'rounded-t-[28px] bg-bg max-md:bg-[linear-gradient(170deg,#f8fbff_0%,#e9f1fd_100%)]',
                 'shadow-[0_-12px_40px_rgba(15,23,42,0.14)]'
               )}
             >
@@ -274,7 +274,7 @@ function DesktopPanel({
         className={cn(
           'fixed z-50 flex w-[min(calc(100%-1rem),var(--sheet-width))] flex-col',
           'sheet-modal inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] rounded-2xl',
-          'overflow-hidden border border-border bg-white',
+          'overflow-hidden border border-border bg-surface',
           'shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)]',
           'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
@@ -295,7 +295,7 @@ function DesktopPanel({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/[0.05] hover:text-text-primary"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-shade/[0.05] hover:text-text-primary"
           >
             <X className="size-4" strokeWidth={2} />
           </button>

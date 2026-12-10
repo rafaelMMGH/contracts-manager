@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
+  Eye,
   List,
   Mail,
   Pencil,
@@ -257,7 +258,7 @@ function OwnerMobileCard({
               <Mail className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
               <span className="truncate text-[11px] leading-none">{email}</span>
             </span>
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/[0.06] px-2 py-1">
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-shade/[0.06] px-2 py-1">
               <List className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
               <span className="text-[11px] font-medium tabular-nums leading-none text-text-primary">
                 {owner._count.houses}
@@ -460,6 +461,12 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
             },
           ]}
           rowActions={(o) => [
+            {
+              label: 'Ver inmuebles',
+              icon: Eye,
+              onSelect: () => router.push(`/houses?propietario=${o.id}`),
+              unavailable: o._count.houses === 0 ? 'Sin inmuebles registrados' : undefined,
+            },
             { label: 'Editar', icon: Pencil, onSelect: () => openEdit(o) },
             { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDeletingId(o.id) },
           ]}
@@ -544,7 +551,7 @@ export default function OwnersClient({ owners }: { owners: Owner[] }) {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-crit text-white hover:bg-[#991B1B]"
+              className="bg-crit text-white hover:bg-crit/85"
             >
               Eliminar
             </AlertDialogAction>

@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
  * copy of the lease rules, without ownership checks: move them to the shared
  * rules before turning this on.
  */
-export const MOBILE_API_ENABLED: boolean = false
+export const MOBILE_API_ENABLED: boolean = true
 
 const SECRET = process.env.MOBILE_JWT_SECRET!
 

@@ -211,7 +211,7 @@ function TenantMobileCard({
     <div
       className={cn(
         'relative overflow-hidden rounded-[28px]',
-        deleteRevealed && 'bg-[#FF3B30]'
+        deleteRevealed && 'bg-crit'
       )}
     >
       <button
@@ -223,7 +223,7 @@ function TenantMobileCard({
         className={cn(
           'absolute inset-y-0 right-0 flex w-[88px] items-center justify-center rounded-r-[28px] text-white transition-opacity duration-150',
           deleteRevealed
-            ? 'bg-[#FF3B30] active:bg-[#E0352B]'
+            ? 'bg-crit active:bg-crit/90'
             : 'pointer-events-none bg-transparent opacity-0'
         )}
         aria-label={`Eliminar a ${tenant.fullName}`}
@@ -282,17 +282,17 @@ function TenantMobileCard({
           <div className="mt-2.5 flex min-w-0 items-center gap-2.5 text-text-muted">
             <span className="flex min-w-0 max-w-[42%] items-center gap-1">
               <Phone className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="truncate text-[11px] tabular-nums leading-none">
+              <span className="truncate text-[12px] tabular-nums leading-none">
                 {phone}
               </span>
             </span>
             <span className="flex min-w-0 flex-1 items-center gap-1">
               <Mail className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="truncate text-[11px] leading-none">{email}</span>
+              <span className="truncate text-[12px] leading-none">{email}</span>
             </span>
             <span className="flex shrink-0 items-center gap-1 rounded-full bg-shade/[0.06] px-2 py-1">
               <List className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="text-[11px] font-medium tabular-nums leading-none text-text-primary">
+              <span className="text-[12px] font-medium tabular-nums leading-none text-text-primary">
                 {tenant._count.contracts}
               </span>
             </span>

@@ -54,17 +54,17 @@ const CARDS: {
 ]
 
 /**
- * Fjord chips — olive, deep teal, slate blue — shared by desktop and mobile.
- * On mobile the first tile is the vivid olive pane, so its chip turns to
- * white glass.
+ * Fjord chips — olive, deep teal, slate blue — for the phone home's KPI tiles
+ * (the web home has its own Cartera tiles). The first tile is the vivid olive
+ * pane, so its chip turns to white glass.
  */
 const CHIP_CLASS: Record<ChipTone, string> = {
   olive:
     'bg-gradient-to-br from-brand-400 to-brand-600 shadow-[0_4px_12px_rgb(var(--brand-500)/0.35)] max-md:bg-none max-md:bg-white/90 max-md:text-brand-600 max-md:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_6px_14px_-6px_rgb(var(--tint)/0.35)]',
   teal:
-    'bg-gradient-to-br from-[#4E9E9B] to-[#24615F] shadow-[0_4px_12px_rgba(46,122,120,0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgba(46,122,120,0.5)]',
+    'bg-gradient-to-br from-[rgb(var(--fjord-teal)/0.75)] to-[rgb(var(--fjord-teal))] shadow-[0_4px_12px_rgb(var(--fjord-teal)/0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgb(var(--fjord-teal)/0.5)]',
   slate:
-    'bg-gradient-to-br from-[#7F9BC2] to-[#4A6491] shadow-[0_4px_12px_rgba(98,128,170,0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgba(98,128,170,0.5)]',
+    'bg-gradient-to-br from-[rgb(var(--fjord-slate)/0.75)] to-[rgb(var(--fjord-slate))] shadow-[0_4px_12px_rgb(var(--fjord-slate)/0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgb(var(--fjord-slate)/0.5)]',
 }
 
 type WorkspaceGlassKpisProps = {

@@ -18,8 +18,8 @@ module.exports = {
       },
       colors: {
         // Design system board: #3F5C48 / #727272 / #000000 / #FFFFFF
-        // Brand ramp is variable-driven: olive forest on desktop,
-        // cool glass blue on the mobile shell (< md). See globals.css.
+        // Brand ramp is variable-driven: olive forest on phones (< md), blue on the
+        // web (md+, primary brand-600 #1E68DC). See globals.css.
         brand: Object.fromEntries(
           [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((k) => [
             k,
@@ -83,14 +83,11 @@ module.exports = {
         'text-primary': 'rgb(var(--ink) / <alpha-value>)',
         'text-secondary': 'rgb(var(--ink-2) / <alpha-value>)',
         'text-muted': 'rgb(var(--ink-3) / <alpha-value>)',
-        'status-ok': 'rgb(var(--brand-500) / <alpha-value>)',
         crit: 'rgb(var(--crit) / <alpha-value>)',
         warn: 'rgb(var(--warn) / <alpha-value>)',
         'warn-fill': 'rgb(var(--warn-fill) / <alpha-value>)',
         ok: 'rgb(var(--ok) / <alpha-value>)',
         'ok-fill': 'rgb(var(--ok-fill) / <alpha-value>)',
-        'status-warn': '#b45309',
-        'status-crit': '#b91c1c',
       },
       boxShadow: {
         card: '0 1px 3px 0 rgb(var(--tint) / 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04)',

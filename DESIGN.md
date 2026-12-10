@@ -1,18 +1,19 @@
 ---
 name: Contratos
-description: Mexican arrendamiento operations — olive forest primary, Lufga, cold Fjord aurora
+description: Mexican arrendamiento operations — Lufga; blue primary on the web, olive forest on phones
+# Web shell (md+) values. Phones remap brand-* to olive; see "Mobile shell".
 colors:
-  brand: "#3F5C48"
-  brand-hover: "#334A3B"
-  brand-deep: "#2A3D31"
-  brand-soft: "#E8EEE9"
-  brand-muted: "#D4DED7"
-  gray: "#66767E"
-  black: "#0E171C"
+  brand: "#1E68DC"
+  brand-hover: "#1A54B4"
+  brand-accent: "#2F80F7"
+  brand-soft: "#EFF5FF"
+  brand-mobile: "#3F5C48"
+  gray: "#6B6B72"
+  black: "#171719"
   white: "#FFFFFF"
-  bg: "#E6EEF1"
-  border: "#D2DEE2"
-  status-ok: "#3F5C48"
+  bg: "#F4F4F6"
+  border: "#E7E7EB"
+  status-ok: "#2E7D32"
   status-warn: "#B45309"
   status-crit: "#B91C1C"
 typography:
@@ -33,7 +34,7 @@ rounded:
   sm: "8px"
   md: "12px"
   lg: "16px"
-  xl: "24px"
+  xl: "20px"
 spacing:
   sm: "8px"
   md: "16px"
@@ -59,11 +60,13 @@ Operational UI for Mexican property managers, with **Lufga** as the single typef
 There are two shells with two palettes, split at the `md` breakpoint:
 
 - **Mobile shell (`< md`):** olive forest `#3F5C48` on a cold **Fjord** aurora, with vivid liquid glass (see the last section).
-- **Web shell (`md+`):** a neutral canvas, white panels and a **single blue accent** `#2F80F7`. This is deliberate: the web shell is a dense desk tool and reads calmer without the aurora. See *Web shell* below.
+- **Web shell (`md+`):** a neutral canvas, white panels and a **single blue primary** `#1E68DC` (`brand-600`; the lighter `#2F80F7` is only the accent hue). This is deliberate: the web shell is a dense desk tool and reads calmer without the aurora. See *Web shell* below.
 
 Mode: **Operate** (dashboard, CRUD, mobile shell).
 
 ## Colors
+
+This section is the **mobile shell** palette. The web shell's tokens are in *Web shell* below.
 
 | Token | Hex | Role |
 |---|---|---|
@@ -78,10 +81,10 @@ Supporting (derived for product chrome, not on the board):
 - Soft brand wash `#E8EEE9`
 - Border `#D2DEE2`
 - Workspace mesh: **Fjord aurora**, with deep teal `#2E7A78`, slate blue `#6280AA`, ice `#A0D2E2` and one low olive glow on `#E6EEF1` → `#DEE8EC`, applied edge-to-edge on dashboard `main` in the **mobile shell only** (not login; not sheets/dialogs). The web shell paints `.workspace-mesh` flat `#FBFBFC`. Channels: `--fjord-teal`, `--fjord-slate`, `--fjord-ice`, used only for ambient light and gradient endpoints
-- Status ok / Disponible may share brand green `#3F5C48`
+- Status ok / Disponible is green `#2E7D32` (`--ok`) on both shells; never the brand color
 - Warn / crit keep amber and red for status semantics
 
-Do not reintroduce retired primaries (`#1a7a56`, `#215A4E`, `#4A4038`, `#3F3A48`). `#3F5C48` is normative on mobile; `#2F80F7` is normative on web.
+Do not reintroduce retired primaries (`#1a7a56`, `#215A4E`, `#4A4038`, `#3F3A48`). `#3F5C48` is normative on mobile; `#1E68DC` is normative on web.
 
 ## Typography
 
@@ -102,22 +105,22 @@ Operate layouts stay dense and scannable: dashboard chrome, lists, forms. Mobile
 
 ## Elevation & Depth
 
-Soft tinted shadows from olive forest (`rgba(63, 92, 72, …)`). Prefer one elevation signal (shadow *or* hairline border), not both stacked.
+Mobile: soft tinted shadows from the shell tint (`rgb(var(--tint) / …)`). Web: no shadows on panels; a 1px `line` border instead. Prefer one elevation signal (shadow *or* hairline border), not both stacked.
 
 ## Shapes
 
-Cards and sheets: 12–16px. Pills only for chips and small controls. Tab bar remains near-full pill.
+Web: panels and cards 20px, sheets 16px. Mobile: glass cards 22–28px. Pills only for chips and small controls. Tab bar remains near-full pill.
 
 ## Components
 
-Primary buttons / filled accents use `{colors.brand}` on white text. Status badges: Disponible soft brand wash; Por vencer warn; Rentado muted gray.
+Primary buttons use `brand-600` (`.btn-primary`) with white text; hover `brand-700`. Status badges: Disponible soft brand wash; Por vencer warn; Rentado muted gray.
 
 ## Do's and Don'ts
 
 **Do**
 
 - Use Lufga at 400/500/600/700 only
-- Drive interactive color from the shell's brand token (`brand-500`): olive on mobile, blue on web
+- Drive interactive color from the shell's brand ramp: `brand-600` for buttons, links and focus, `brand-500` only as an accent (dots, progress, large text). Olive on mobile, blue on web
 - Keep Spanish product copy and MXN formatting
 - Keep workspace mesh in the cold Fjord family (teal / slate / ice); no warm stone, cream, or coral
 
@@ -139,7 +142,7 @@ The mobile web app (below the `md` breakpoint) layers a **vibrant liquid-glass**
 - **Contrast:** text sits on white glass (≥ 0.6 white) or on the vivid pane in white; never put body text directly on the aurora except the page title in ink.
 - **Don't:** use neon fills, more than one vivid pane in view, or gradient text. Status colors (available / expiring / expired) keep their meaning.
 
-## Web shell — neutral canvas, single blue accent (`md+`)
+## Web shell — neutral canvas, single blue primary (`md+`)
 
 The web app at `md` and up (sidebar + top header) is a calm desk tool. It remaps the same RGB-channel tokens in a `@media (min-width: 768px) :root` block in `globals.css`; components keep using `brand-*`, `text-*`, `border` and never hard-code the accent.
 
@@ -155,6 +158,8 @@ The web app at `md` and up (sidebar + top header) is a calm desk tool. It remaps
 | `bg` | `#F4F4F6` | Sidebar and app background |
 | `line` | `#E7E7EB` | Hairline borders and dividers |
 | Canvas | `#FBFBFC` | `.workspace-mesh` on `main`: flat, no aurora |
+
+Dark theme (web only, `:root.dark`): `brand-600` `#3478EE`, `bg` `#0F0F11`, surface `#1A1A1D`, canvas `#131316`, `ink` `#ECECF0`, `ink-2` `#ACACB4`, `ink-3` `#8C8C96`, `line` `#2E2E34`, crit `#F05252`, warn `#F0A83C`, ok `#60C878`. Components never pick these directly; they follow from the same tokens.
 
 **Color is for status, not decoration.** The accent marks what you can act on; hue otherwise appears only as status:
 
@@ -181,11 +186,11 @@ Exception: the three Cartera tiles on the web home carry a small tinted icon chi
 
 Never show "Activo" or "Vencido" to people on the web shell. A money figure that is $0 because leases lapsed always carries the "sin renovar" amount beside it.
 
-Icons in panels, KPI rows, tiles and lists are neutral (`ink-2` on a `black/[0.04]` square). No per-item or per-position rainbow tints, and no file-type colors.
+Icons in panels, KPI rows, tiles and lists are neutral (`ink-2` on a `shade/[0.04]` square). No per-item or per-position rainbow tints, and no file-type colors.
 
-- **Focus:** one ring for every control, set globally in `globals.css`: `2px solid brand-600`, offset 2px. Rows inside a panel add `.focus-inset` (offset −2px). Components don't add their own `ring-*` focus styles.
-- **Surfaces:** white panels with a 1px `line` border and 20px radius, no shadow. The inset content frame (sidebar on `bg`, page on a white framed pane) is app chrome, not a card. Panels are never nested inside another panel; sub-items inside a panel use dividers or a `black/[0.035]` fill.
-- **Type scale:** page title 28px/600, panel title 15px/600, row text 14px, metadata 12.5px (`ink-3`). Nothing below 12px.
+- **Focus:** one ring for every control, set globally in `globals.css`: `2px solid brand-600`, offset 2px. Rows inside a panel add `.focus-inset` (offset −2px). Components don't add their own `ring-*` focus styles (the rule applies at `md+`; phone cards keep their own soft ring). The theme control is the one exception: it shows no ring, only a gray fill.
+- **Surfaces:** white panels with a 1px `line` border and 20px radius, no shadow. The inset content frame (sidebar on `bg`, page on a white framed pane) is app chrome, not a card. Panels are never nested inside another panel; sub-items inside a panel use dividers or a `shade/[0.035]` fill.
+- **Type scale:** Inicio's greeting 28px/600; page titles on table pages and the property page 20px/600; panel title 15px/600, row text 14px, metadata 12.5px (`ink-3`). Nothing below 12px, on either shell.
 - **Table pages** (Inmuebles, Contratos, Inquilinos, Propietarios): all built on `TablePage`. Two white cards: a header card (title, main button, status tabs), then the table card (search, Filtros, Exportar, sortable columns, pagination, and a dashed group panel: drag a header in, or use Agrupar, to group rows by it). Drop a header on another one, or press Shift + ← →, to move the column; the first column stays put (it can still be grouped: Contratos by Inquilino, the others by first letter). Selected tab is `brand-50` with `brand-600` text. Status chips are outlined and only the dot carries the status color.
 - **Theme (web only):** the account menu opens with "Tema": an icon-only segmented control: monitor, sun and moon for Sistema, Claro and Oscuro (`ThemeChoice`; names for screen readers and as a hover hint, a soft gray fill on hover, no ring). A white raised pill (a soft light lift in dark) slides to the choice while the page crossfades into the new colors. Sistema follows the computer and changes with it. The choice is saved in localStorage and applied before paint by a script in `<head>`. Never hard-code white or black tints: use `bg-surface` for cards, fields and menus, `shade` for quiet tints (`bg-shade/[0.04]`, `border-shade/20`), and `--canvas` for the content area. Black stays only for scrims over photos and dialogs. Phones keep the light olive look.
 - **Vencimientos bands:** two tinted groups side by side: the horizon (Sin renovar, 0–15, 16–30, 31–60 días) and paperwork (Falta firmar, Sin contrato). Each band shows a severity dot and its count; empty bands recede (gray dot, lighter medium-weight 0), bands with work get the severity color in semibold. One white card slides between bands to show the filter, and the hairlines beside it hide.

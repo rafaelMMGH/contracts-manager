@@ -1,7 +1,6 @@
 import { getServerSession } from "next-auth";
 import { headers } from "next/headers";
 import { userAgent } from "next/server";
-import type { MobileHouseDto } from "@/components/mobile/types";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getMobileHouses } from "@/lib/mobileHouses";
@@ -13,20 +12,7 @@ import { getRunningContracts } from "@/lib/runningContracts";
 import { getRecentActivity } from "@/lib/recentActivity";
 import { getPropertyTiles } from "@/lib/propertyTiles";
 
-/** Mobile KPIs from the houses already loaded: no extra queries. Vigente = in force today. */
-function kpisFrom(houses: MobileHouseDto[]) {
-  const vigentes = houses.filter((h) => h.contractState === "vigente");
-  return {
-    totalHouses: houses.length,
-    activeContracts: vigentes.length,
-    monthlyIncome: vigentes.reduce((sum, h) => sum + (h.rentMxn ?? 0), 0),
-    lapsedIncome: houses
-      .filter((h) => h.badgeStatus === "vencido")
-      .reduce((sum, h) => sum + (h.rentMxn ?? 0), 0),
-  };
-}
-
-/** Greeting and date line for the web home, in the app's local time (es-MX). */
+/** Greeting and date line for the home (web and phones), in the app's local time (es-MX). */
 function getGreeting(name?: string | null) {
   const now = new Date();
   const timeZone = "America/Mexico_City";
@@ -60,50 +46,52 @@ export default async function HomePage() {
   // Other devices get both, since a desktop window can be narrowed below md.
   const phone = userAgent({ headers: h }).device.type === "mobile";
 
-  const [mobileHouses, owners, desktop] = await Promise.all([
+  // Cartera and Vencimientos are on both homes; the rest of the web home is web-only.
+  const [mobileHouses, owners, kpis, attention, tenants, desktop] = await Promise.all([
     getMobileHouses(userId),
     prisma.owner.findMany({
       where: { userId },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
+    getDesktopKpis(userId),
+    getAttentionItems(userId),
+    prisma.tenant.findMany({
+      where: { userId },
+      orderBy: { fullName: "asc" },
+      select: { id: true, fullName: true },
+    }),
     phone ? null : getDesktopData(userId),
   ]);
+
+  const { greeting, dateLabel } = getGreeting(session?.user?.name);
+  const home = { greeting, dateLabel, kpis, attention, tenants };
 
   const mobile = (
     <MobileDashboardClient
       userId={userId}
-      userName={session?.user?.name}
       houses={mobileHouses}
       owners={owners}
-      kpis={kpisFrom(mobileHouses)}
+      home={home}
     />
   );
   if (!desktop) return mobile;
 
-  const { greeting, dateLabel } = getGreeting(session?.user?.name);
   return (
     <>
       {mobile}
       <div className="hidden md:block">
-        <DesktopHome greeting={greeting} dateLabel={dateLabel} {...desktop} />
+        <DesktopHome {...home} {...desktop} />
       </div>
     </>
   );
 }
 
 async function getDesktopData(userId: string) {
-  const [kpis, attention, running, recent, properties, tenants] = await Promise.all([
-    getDesktopKpis(userId),
-    getAttentionItems(userId),
+  const [running, recent, properties] = await Promise.all([
     getRunningContracts(userId),
     getRecentActivity(userId),
     getPropertyTiles(userId),
-    prisma.tenant.findMany({
-      where: { userId },
-      orderBy: { fullName: "asc" },
-      select: { id: true, fullName: true },
-    }),
   ]);
-  return { kpis, attention, running, recent, properties, tenants };
+  return { running, recent, properties };
 }

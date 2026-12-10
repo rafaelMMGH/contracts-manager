@@ -21,6 +21,14 @@ import {
   undoMarkHouseAvailable,
 } from '@/app/(dashboard)/dashboard/attentionActions'
 import { IconAction, IconActions, type RowAction } from './IconAction'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { MoreHorizontal } from 'lucide-react'
 
 /** Rows shown before "Mostrar N más", so a long queue can't push everything else down. */
 const MAX_ROWS = 4
@@ -189,8 +197,11 @@ function AttentionRow({
   onUnsnooze,
   onOpenSheet,
   onLeaseAction,
+  compact = false,
 }: {
   item: AttentionItem
+  /** Phones: the main button under the text, the rest in one ⋯ menu. */
+  compact?: boolean
   /** Position in the list, for the entrance stagger. */
   index: number
   ping: boolean
@@ -250,6 +261,67 @@ function AttentionRow({
     ...item.more.filter(isDestructive).map(toAction),
   ]
 
+  const primaryButton =
+    primary.type === 'link' ? (
+      <Link
+        href={primary.href}
+        className={primaryBtn}
+        aria-label={`${primary.label}: ${item.subject}`}
+      >
+        {primary.label}
+      </Link>
+    ) : (
+      <button
+        onClick={() => run(primary)}
+        disabled={pending}
+        className={primaryBtn}
+        aria-label={`${primary.label}: ${item.subject}`}
+      >
+        {primary.label}
+      </button>
+    )
+
+  if (compact) {
+    // Touch has no hover to name an icon: one menu holds the other actions.
+    const firstDestructive = actions.findIndex((a) => a.destructive)
+    return (
+      <li className="flex items-start gap-3 px-4 py-3.5">
+        <DueBadge item={item} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-medium text-text-primary">
+            {item.title}
+            <span className="sr-only">, {item.due}</span>
+          </p>
+          <p className="mt-1 truncate text-[12.5px] text-text-muted">{item.meta}</p>
+          <div className="mt-2.5">{primaryButton}</div>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            disabled={pending}
+            className="-mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors active:bg-shade/[0.05]"
+            aria-label={`Más acciones: ${item.subject}`}
+          >
+            <MoreHorizontal className="size-[18px]" strokeWidth={1.8} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={6}>
+            {actions.map((a, n) => (
+              <span key={a.label} className="contents">
+                {n === firstDestructive && n > 0 ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem
+                  variant={a.destructive ? 'destructive' : 'default'}
+                  onClick={a.onSelect}
+                >
+                  <a.icon strokeWidth={1.75} />
+                  {a.label}
+                </DropdownMenuItem>
+              </span>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </li>
+    )
+  }
+
   return (
     <li
       className="enter-row flex items-center gap-3.5 px-5 py-3"
@@ -264,24 +336,7 @@ function AttentionRow({
         </p>
         <p className="mt-1 truncate text-[12.5px] text-text-muted">{item.meta}</p>
       </div>
-      {primary.type === 'link' ? (
-        <Link
-          href={primary.href}
-          className={primaryBtn}
-          aria-label={`${primary.label}: ${item.subject}`}
-        >
-          {primary.label}
-        </Link>
-      ) : (
-        <button
-          onClick={() => run(primary)}
-          disabled={pending}
-          className={primaryBtn}
-          aria-label={`${primary.label}: ${item.subject}`}
-        >
-          {primary.label}
-        </button>
-      )}
+      {primaryButton}
       <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
         {actions.map((a) => (
           <IconAction key={a.label} action={a} subject={item.subject} disabled={pending} />
@@ -306,10 +361,13 @@ function Horizon({
   items,
   filter,
   onFilter,
+  compact = false,
 }: {
   items: AttentionItem[]
   filter: QueueFilter | null
   onFilter: (band: QueueFilter | null) => void
+  /** Phones: the two groups scroll sideways instead of sharing the width. */
+  compact?: boolean
 }) {
   const counts = useMemo(() => {
     const c: Record<QueueFilter, number> = { expired: 0, d15: 0, d30: 0, d60: 0, draft: 0, orphan: 0 }
@@ -351,6 +409,7 @@ function Horizon({
         }}
         className={cn(
           'press focus-inset relative min-w-0 rounded-[10px] px-3.5 py-2.5 text-left transition-colors',
+          compact && 'min-w-[104px]',
           // Inset hairline between bands, hidden next to the selected card.
           !first &&
             'before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-shade/[0.07] before:transition-opacity',
@@ -389,7 +448,12 @@ function Horizon({
       ref={stripRef}
       role="group"
       aria-label="Filtrar vencimientos"
-      className="relative mx-5 grid grid-cols-[minmax(0,4fr)_minmax(0,2fr)] gap-2 overflow-x-auto"
+      className={cn(
+        'relative grid gap-2',
+        compact
+          ? 'grid-flow-col auto-cols-max overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+          : 'mx-5 grid-cols-[minmax(0,4fr)_minmax(0,2fr)] overflow-x-auto'
+      )}
     >
       <span
         aria-hidden
@@ -416,7 +480,10 @@ export default function AttentionPanel({
   onUnsnooze,
   onOpenSheet,
   onLeaseAction,
+  compact = false,
 }: {
+  /** Phones: scrolling bands, stacked rows, actions in a menu. */
+  compact?: boolean
   visible: AttentionItem[]
   snoozed: AttentionItem[]
   onSnooze: (key: string) => void
@@ -443,11 +510,11 @@ export default function AttentionPanel({
       className="enter-rise flex flex-col overflow-hidden rounded-[20px] border border-border bg-surface"
       style={{ ['--d' as string]: '300ms' }}
     >
-      <div className="flex items-baseline gap-2 px-5 pb-3 pt-4">
+      <div className={cn('flex items-baseline gap-2 pb-3 pt-4', compact ? 'px-4' : 'px-5')}>
         <h2 id="vencimientos-title" className="text-[15px] font-semibold text-text-primary">
           Vencimientos
         </h2>
-        <span className="min-w-0 truncate text-[12.5px] text-text-muted">
+        <span className={cn('min-w-0 truncate text-[12.5px] text-text-muted', compact && 'sr-only')}>
           Lo pendiente y lo que vence en 60 días
         </span>
         <Link
@@ -459,6 +526,7 @@ export default function AttentionPanel({
       </div>
 
       <Horizon
+        compact={compact}
         items={visible}
         filter={activeFilter}
         onFilter={(f) => {
@@ -482,6 +550,7 @@ export default function AttentionPanel({
           <IconActions>
           {rows.map((item, i) => (
             <AttentionRow
+              compact={compact}
               key={item.key}
               item={item}
               index={i}

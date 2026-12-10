@@ -42,10 +42,6 @@ import {
   type MobileHouseDto,
 } from './types'
 import { cn } from '@/lib/utils'
-import {
-  WorkspaceHomeHeader,
-  type WorkspaceKpiData,
-} from '@/components/WorkspaceGlassKpis'
 
 const TYPE_FILTERS: {
   id: TypeFilterId
@@ -71,10 +67,10 @@ export type MobileOwnerOption = {
 
 type MobileHomeProps = {
   userId: string
-  userName?: string | null
   houses: MobileHouseDto[]
   owners: MobileOwnerOption[]
-  kpis: WorkspaceKpiData
+  /** Greeting, Cartera and Vencimientos, above the properties. */
+  overview: React.ReactNode
 }
 
 function tipDismissedKey(userId: string) {
@@ -91,10 +87,9 @@ function lightHaptic() {
 
 export default function MobileHome({
   userId,
-  userName,
   houses,
   owners,
-  kpis,
+  overview,
 }: MobileHomeProps) {
   const [chip, setChip] = useState<ChipId>('todos')
   const [typeFilter, setTypeFilter] = useState<TypeFilterId>('todos')
@@ -216,11 +211,7 @@ export default function MobileHome({
         houses={filtered}
       />
 
-      <WorkspaceHomeHeader
-        userName={userName}
-        kpis={kpis}
-        className="mb-4 px-1"
-      />
+      <div className="mb-6 px-1">{overview}</div>
 
       {portfolioEmpty ? (
         <div className="-mb-28 flex min-h-0 flex-1 flex-col px-1 pb-28 pt-1">

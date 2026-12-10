@@ -354,8 +354,8 @@ export default function MobileMapOverlay({
         </button>
 
         {loading ? (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/80 backdrop-blur-sm">
-            <Loader2 className="size-8 animate-spin text-brand-600" strokeWidth={2} />
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg/90">
+            <Loader2 className="size-8 animate-spin text-text-muted" strokeWidth={2} />
             <p className="text-[13px] text-text-muted">
               Cargando ubicaciones…
             </p>
@@ -363,7 +363,7 @@ export default function MobileMapOverlay({
         ) : null}
 
         {!loading && error ? (
-          <div className="absolute inset-x-4 top-[max(4.25rem,calc(env(safe-area-inset-top)+3.5rem))] z-10 rounded-2xl bg-white/95 px-4 py-3 text-[13px] text-red-700 shadow-card">
+          <div className="absolute inset-x-4 top-[max(4.25rem,calc(env(safe-area-inset-top)+3.5rem))] z-10 liquid-glass rounded-xl px-4 py-3 text-[13px] text-crit shadow-[0_10px_28px_-14px_rgb(var(--tint)/0.28)]">
             {error}
           </div>
         ) : null}
@@ -373,8 +373,8 @@ export default function MobileMapOverlay({
             className={cn(
               'absolute inset-x-4 z-10',
               'top-[max(4.25rem,calc(env(safe-area-inset-top)+3.5rem))]',
-              'rounded-2xl border border-white/70 bg-white/90 px-4 py-2.5 text-[12px] text-text-secondary',
-              'shadow-[0_8px_28px_rgba(15,23,42,0.1)] backdrop-blur-xl'
+              'liquid-glass rounded-xl px-4 py-2.5 text-[12px] text-text-secondary',
+              'shadow-[0_10px_28px_-14px_rgb(var(--tint)/0.28)]'
             )}
           >
             {located} de {total} ubicados · No se pudo ubicar {missCount}
@@ -424,9 +424,8 @@ function MapFloatingCard({
   return (
     <article
       className={cn(
-        'overflow-hidden rounded-xl bg-surface',
-        'shadow-[0_10px_32px_rgba(15,23,42,0.16)]',
-        'ring-1 ring-shade/[0.06]'
+        'overflow-hidden rounded-[20px] border border-border bg-surface',
+        'shadow-[0_10px_32px_-12px_rgb(var(--tint)/0.3)]'
       )}
     >
       <div
@@ -460,7 +459,7 @@ function MapFloatingCard({
           alt={house.title}
           badgeStatus={house.badgeStatus}
           expiresInDays={house.expiresInDays}
-          className="!aspect-[2/1] !rounded-t-xl !rounded-b-none"
+          className="!aspect-[2/1] !rounded-none"
         />
         <button
           type="button"
@@ -471,8 +470,7 @@ function MapFloatingCard({
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
             'absolute right-2.5 top-2.5 z-20 flex size-7 items-center justify-center rounded-full',
-            'bg-black/45 text-white backdrop-blur-md',
-            'shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-transform active:scale-[0.94]'
+            'bg-black/50 text-white transition-transform active:scale-[0.94]'
           )}
           aria-label="Cerrar tarjeta"
         >

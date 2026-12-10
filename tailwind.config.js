@@ -17,9 +17,8 @@ module.exports = {
         bold: '700',
       },
       colors: {
-        // Design system board: #3F5C48 / #727272 / #000000 / #FFFFFF
-        // Brand ramp is variable-driven: olive forest on phones (< md), blue on the
-        // web (md+, primary brand-600 #1E68DC). See globals.css.
+        // Brand ramp is variable-driven: one blue ramp on every screen size
+        // (primary brand-600 #1E68DC), swapped by :root.dark. See globals.css.
         brand: Object.fromEntries(
           [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((k) => [
             k,

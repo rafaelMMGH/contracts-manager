@@ -143,7 +143,7 @@ export default function LeaseActionSheet({
       width={520}
       footer={
         <>
-          <button type="button" onClick={onClose} className={cn(controlClass, 'max-md:hidden')}>
+          <button type="button" onClick={onClose} className={controlClass}>
             Cancelar
           </button>
           <button

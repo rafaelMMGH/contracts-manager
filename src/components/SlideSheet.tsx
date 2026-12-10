@@ -61,7 +61,7 @@ function SheetChrome({
         <div className="flex w-full justify-center pb-1 pt-3">
           <span className="h-1 w-10 rounded-full bg-shade/15" aria-hidden />
         </div>
-        <div className="flex w-full items-center justify-center border-b border-shade/[0.06] px-4 pb-3.5 pt-1">
+        <div className="flex w-full items-center justify-center border-b border-border px-4 pb-3.5 pt-1">
           <h2 className="max-w-[70%] truncate text-center text-[17px] font-semibold tracking-tight text-text-primary">
             {title}
           </h2>
@@ -81,8 +81,8 @@ function SheetChrome({
       {hasFooter ? (
         <div
           className={cn(
-            'apple-sheet-footer shrink-0 border-t border-shade/[0.06] bg-bg/95 max-md:bg-white/70 max-md:backdrop-blur-xl px-5 pt-3',
-            'pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xl'
+            'apple-sheet-footer shrink-0 border-t border-border bg-bg px-5 pt-3',
+            'pb-[max(1rem,env(safe-area-inset-bottom))]'
           )}
         >
           {footer}
@@ -129,7 +129,6 @@ export default function SlideSheet({
           <Drawer.Backdrop
             className={cn(
               'apple-drawer-backdrop fixed inset-0 z-50 bg-black/30',
-              'supports-backdrop-filter:backdrop-blur-[2px]',
               // keepMounted leaves the portal in the DOM; disable hits when closed
               keepMounted && !open && 'pointer-events-none'
             )}
@@ -144,8 +143,8 @@ export default function SlideSheet({
               className={cn(
                 'apple-drawer-popup apple-sheet',
                 'relative flex max-h-[min(92dvh,820px)] w-full flex-col overflow-hidden outline-none',
-                'rounded-t-[28px] bg-bg max-md:bg-[linear-gradient(170deg,#f8fbff_0%,#e9f1fd_100%)]',
-                'shadow-[0_-12px_40px_rgba(15,23,42,0.14)]'
+                'rounded-t-[20px] bg-surface',
+                'shadow-[0_-12px_40px_rgb(var(--tint)/0.14)]'
               )}
             >
               <Drawer.Content className="flex max-h-[min(92dvh,820px)] flex-col outline-none">

@@ -15,7 +15,7 @@ export type WorkspaceKpiData = {
 
 type KpiKey = 'totalHouses' | 'activeContracts' | 'monthlyIncome'
 
-type ChipTone = 'olive' | 'teal' | 'slate'
+type ChipTone = 'brand' | 'teal' | 'slate'
 
 const CARDS: {
   key: KpiKey
@@ -31,7 +31,7 @@ const CARDS: {
     label: 'Inmuebles',
     href: '/houses',
     icon: Home,
-    tone: 'olive',
+    tone: 'teal',
     format: (v) => String(v),
   },
   {
@@ -39,7 +39,7 @@ const CARDS: {
     label: 'Contratos vigentes',
     href: '/contracts',
     icon: FileText,
-    tone: 'teal',
+    tone: 'slate',
     format: (v) => String(v),
   },
   {
@@ -47,24 +47,20 @@ const CARDS: {
     label: 'Renta vigente',
     href: '/contracts',
     icon: TrendingUp,
-    tone: 'slate',
+    tone: 'brand',
     format: formatCompactCurrency,
     sub: 'al mes',
   },
 ]
 
 /**
- * Fjord chips — olive, deep teal, slate blue — for the phone home's KPI tiles
- * (the web home has its own Cartera tiles). The first tile is the vivid olive
- * pane, so its chip turns to white glass.
+ * The web Cartera tiles' identity tints: non-status hues only (brand blue,
+ * fjord teal, fjord slate), so they never read as a status.
  */
 const CHIP_CLASS: Record<ChipTone, string> = {
-  olive:
-    'bg-gradient-to-br from-brand-400 to-brand-600 shadow-[0_4px_12px_rgb(var(--brand-500)/0.35)] max-md:bg-none max-md:bg-white/90 max-md:text-brand-600 max-md:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_6px_14px_-6px_rgb(var(--tint)/0.35)]',
-  teal:
-    'bg-gradient-to-br from-[rgb(var(--fjord-teal)/0.75)] to-[rgb(var(--fjord-teal))] shadow-[0_4px_12px_rgb(var(--fjord-teal)/0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgb(var(--fjord-teal)/0.5)]',
-  slate:
-    'bg-gradient-to-br from-[rgb(var(--fjord-slate)/0.75)] to-[rgb(var(--fjord-slate))] shadow-[0_4px_12px_rgb(var(--fjord-slate)/0.35)] max-md:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_14px_-4px_rgb(var(--fjord-slate)/0.5)]',
+  brand: 'bg-brand-600/10 text-brand-600',
+  teal: 'bg-[rgb(var(--fjord-teal)/0.12)] text-[rgb(var(--fjord-teal))]',
+  slate: 'bg-[rgb(var(--fjord-slate)/0.14)] text-[rgb(74_100_140)]',
 }
 
 type WorkspaceGlassKpisProps = {
@@ -76,39 +72,36 @@ export function WorkspaceGlassKpis({ data, className }: WorkspaceGlassKpisProps)
   return (
     <div className={cn('-mx-1 md:mx-0', className)}>
       {/*
-        overflow-x-auto also clips Y (shadows). Keep padding inside the
-        scrollport so the glass glow isn't cut at the row edge.
+        Scrolls sideways on phones; the cards are flat, so no room for shadows.
       */}
-      <div className="flex gap-3 overflow-x-auto px-1 pt-2 pb-10 [-ms-overflow-style:none] [scrollbar-width:none] md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:p-0 [&::-webkit-scrollbar]:hidden">
+      <div className="flex gap-3 overflow-x-auto px-1 pt-2 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:p-0 [&::-webkit-scrollbar]:hidden">
         {CARDS.map((card, i) => {
           const Icon = card.icon
           const value = data[card.key]
-          const vivid = i === 0
           return (
             <Link
               key={card.key}
               href={card.href}
               className={cn(
-                'kpi-card liquid-glass-tile flex min-h-[168px] w-[min(42vw,160px)] shrink-0 flex-col justify-between rounded-[28px] p-4 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] md:min-h-[200px] md:w-auto md:rounded-[32px] md:p-5',
-                vivid && 'glass-vivid'
+                'kpi-card liquid-glass-tile flex min-h-[148px] w-[min(42vw,160px)] shrink-0 flex-col justify-between rounded-[20px] p-4 transition-transform duration-200 active:scale-[0.98] md:min-h-[200px] md:w-auto md:p-5'
               )}
               style={{ animationDelay: `${i * 75}ms` }}
             >
             <div className="flex items-start gap-2.5">
               <span
                 className={cn(
-                  'flex size-8 shrink-0 items-center justify-center rounded-full text-white',
+                  'flex size-8 shrink-0 items-center justify-center rounded-lg',
                   CHIP_CLASS[card.tone]
                 )}
               >
-                <Icon className="size-3.5" strokeWidth={2.2} />
+                <Icon className="size-4" strokeWidth={1.9} />
               </span>
-              <span className={cn('min-w-0 flex-1 text-right text-[13px] font-medium leading-snug text-text-primary', vivid && 'max-md:text-white')}>
+              <span className={cn('min-w-0 flex-1 text-right text-[13px] font-medium leading-snug text-text-secondary')}>
                 {card.label}
               </span>
             </div>
               <div className="text-right">
-                <p className={cn('tabular text-[40px] font-semibold leading-none tracking-tight text-text-primary md:text-[44px]', vivid && 'max-md:text-white')}>
+                <p className="tabular text-[32px] font-semibold leading-none tracking-tight text-text-primary md:text-[44px]">
                   {card.format(value)}
                 </p>
                 {card.key === 'monthlyIncome' && data.lapsedIncome ? (
@@ -116,7 +109,7 @@ export function WorkspaceGlassKpis({ data, className }: WorkspaceGlassKpisProps)
                     + {formatCompactCurrency(data.lapsedIncome)} sin renovar
                   </p>
                 ) : card.sub ? (
-                  <p className={cn('mt-1.5 text-[12px] text-text-muted', vivid && 'max-md:text-white/80')}>{card.sub}</p>
+                  <p className="mt-1.5 text-[12px] text-text-muted">{card.sub}</p>
                 ) : null}
               </div>
             </Link>
@@ -142,7 +135,7 @@ export function WorkspaceHomeHeader({
 
   return (
     <header className={cn('space-y-6 md:space-y-8', className)}>
-      <h1 className="max-w-[18ch] text-[32px] font-semibold leading-[1.1] tracking-tight text-text-primary text-balance md:text-[40px]">
+      <h1 className="max-w-[18ch] text-[28px] font-semibold leading-tight tracking-[-0.02em] text-text-primary text-balance md:text-[40px]">
         Espacio de {firstName}
       </h1>
 

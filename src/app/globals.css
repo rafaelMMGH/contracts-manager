@@ -8,101 +8,75 @@
 @layer base {
   /*
    * Theme channels (space-separated RGB so Tailwind can apply <alpha-value>).
-   * One palette for every breakpoint: olive forest brand, cold slate ink,
-   * on the "Fjord" aurora (deep teal · slate blue · ice) — see .workspace-mesh.
+   * One palette for every screen size: neutral canvas, white cards, a single
+   * blue primary. Phones and the web share it; only layouts differ.
    */
   :root {
-    --brand-50: 232 238 233;
-    --brand-100: 212 222 215;
-    --brand-200: 168 189 176;
-    --brand-300: 124 154 136;
-    --brand-400: 90 122 100;
-    --brand-500: 63 92 72;
-    --brand-600: 51 74 59;
-    --brand-700: 42 61 49;
-    --brand-800: 34 48 40;
-    --brand-900: 24 33 27;
-    --bg: 230 238 241;
-    --ink: 14 23 28;
-    --ink-2: 58 74 82;
-    --ink-3: 102 118 126;
-    --line: 210 222 226;
-    /* Shadow / glass tint — olive pulled toward teal */
-    --tint: 42 82 78;
-    /* Fjord aurora — ambient light + gradient endpoints only */
-    /* Status (both shells): crit = Sin renovar / 0–15 d, warn = 16–30 d, ok = healthy. */
+    --brand-50: 239 245 255;
+    --brand-100: 219 232 254;
+    --brand-200: 191 215 254;
+    --brand-300: 147 187 253;
+    --brand-400: 96 158 250;
+    --brand-500: 47 128 247;
+    --brand-600: 30 104 220;
+    --brand-700: 26 84 180;
+    --brand-800: 27 68 140;
+    --brand-900: 25 52 100;
+    --bg: 244 244 246;
+    --ink: 23 23 25;
+    --ink-2: 92 92 98;
+    --ink-3: 107 107 114; /* #6B6B72: ≥ 4.5:1 on white and on --bg */
+    --line: 231 231 235;
+    /* Shadow tint */
+    --tint: 23 23 25;
+    /* Status: crit = Sin renovar / 0–15 d, warn = 16–30 d, ok = healthy. */
     --crit: 185 28 28; /* #B91C1C */
     --warn: 180 83 9; /* #B45309, text */
     --warn-fill: 245 158 11; /* #F59E0B, dots and bars */
     --ok: 46 125 50; /* #2E7D32, text */
     --ok-fill: 76 175 80; /* #4CAF50, dots and bars */
+    /* Non-status identity hues (the web's Cartera tiles). */
     --fjord-teal: 46 122 120;
     --fjord-slate: 98 128 170;
     --fjord-ice: 160 210 226;
     /* Cards and fields, and the ink used for quiet tints (hover, dividers, wells). */
     --surface: 255 255 255;
     --shade: 0 0 0;
-    /* Web content area, behind the cards. */
+    /* Web content area, behind the cards. Phones use --bg so cards stand out. */
     --canvas: 251 251 252;
   }
 
   /*
-   * Web shell (md+): neutral canvas, white cards, single blue accent.
-   * Mobile (< md) keeps the olive / Fjord palette above.
+   * Dark (set by the Tema control). Same structure as light: a canvas, raised
+   * cards one step lighter, tints from white instead of black. Brand and
+   * status shift lighter to keep contrast on dark cards.
    */
-  @media (min-width: 768px) {
-    :root {
-      --brand-50: 239 245 255;
-      --brand-100: 219 232 254;
-      --brand-200: 191 215 254;
-      --brand-300: 147 187 253;
-      --brand-400: 96 158 250;
-      --brand-500: 47 128 247;
-      --brand-600: 30 104 220;
-      --brand-700: 26 84 180;
-      --brand-800: 27 68 140;
-      --brand-900: 25 52 100;
-      --bg: 244 244 246;
-      --ink: 23 23 25;
-      --ink-2: 92 92 98;
-      --ink-3: 107 107 114; /* #6B6B72: ≥ 4.5:1 on white and on --bg */
-      --line: 231 231 235;
-      --tint: 23 23 25;
-    }
-
-    /*
-     * Dark (web shell only; set by the theme switch in the account menu).
-     * Same structure as light: a canvas, raised cards one step lighter, tints
-     * from white instead of black. Brand and status shift lighter to keep
-     * contrast on dark cards.
-     */
-    :root.dark {
-      color-scheme: dark;
-      --brand-50: 28 40 64;
-      --brand-100: 34 52 86;
-      --brand-200: 48 76 128;
-      --brand-300: 72 112 182;
-      --brand-400: 96 146 236;
-      --brand-500: 92 150 246;
-      --brand-600: 52 120 238; /* #3478EE: ≥ 4:1 with white text and on cards */
-      --brand-700: 82 142 244;
-      --brand-800: 150 186 250;
-      --brand-900: 200 220 252;
-      --bg: 15 15 17;
-      --surface: 26 26 29;
-      --canvas: 19 19 22;
-      --ink: 236 236 240;
-      --ink-2: 172 172 180;
-      --ink-3: 140 140 150; /* #8C8C96: ≥ 4.5:1 on the card */
-      --line: 46 46 52;
-      --tint: 0 0 0;
-      --shade: 255 255 255;
-      --crit: 240 82 82;
-      --warn: 240 168 60;
-      --warn-fill: 245 166 35;
-      --ok: 96 200 120;
-      --ok-fill: 76 175 80;
-    }
+  :root.dark {
+    color-scheme: dark;
+    --brand-50: 28 40 64;
+    --brand-100: 34 52 86;
+    --brand-200: 48 76 128;
+    --brand-300: 72 112 182;
+    --brand-400: 96 146 236;
+    --brand-500: 92 150 246;
+    --brand-600: 52 120 238; /* #3478EE: ≥ 4:1 with white text and on cards */
+    --brand-700: 82 142 244;
+    --brand-800: 150 186 250;
+    --brand-900: 200 220 252;
+    --bg: 15 15 17;
+    --surface: 26 26 29;
+    --canvas: 19 19 22;
+    --ink: 236 236 240;
+    --ink-2: 172 172 180;
+    --ink-3: 140 140 150; /* #8C8C96: ≥ 4.5:1 on the card */
+    --line: 46 46 52;
+    --tint: 0 0 0;
+    --shade: 255 255 255;
+    --crit: 240 82 82;
+    --warn: 240 168 60;
+    --warn-fill: 245 166 35;
+    --ok: 96 200 120;
+    --ok-fill: 76 175 80;
   }
 
   html {
@@ -123,10 +97,6 @@
     color: rgb(var(--ink));
   }
 
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: rgb(var(--brand-50)); }
-  ::-webkit-scrollbar-thumb { background: rgb(var(--brand-200)); border-radius: 2px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--brand-500)); }
   /* Web shell: neutral, quiet scrollbars; the accent is for actions, not chrome. */
   @media (min-width: 768px) {
     ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -188,22 +158,15 @@
     font-weight: 500;
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
-    background-color: rgb(var(--brand-500));
+    /* brand-500 is too light under small white text; fill is 600, hover 700, flat. */
+    background-color: rgb(var(--brand-600));
     color: #ffffff;
-    transition-property: color, background-color, transform, box-shadow;
+    transition-property: color, background-color, transform;
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
-  .btn-primary:hover {
-    background-color: rgb(var(--brand-600));
-    box-shadow: 0 4px 12px rgb(var(--tint) / 0.25);
-  }
+  .btn-primary:hover { background-color: rgb(var(--brand-700)); }
   .btn-primary:active { transform: scale(0.97); }
-  /* Web shell: brand-500 is too light under small white text; fill is 600, hover 700, flat. */
-  @media (min-width: 768px) {
-    .btn-primary { background-color: rgb(var(--brand-600)); }
-    .btn-primary:hover { background-color: rgb(var(--brand-700)); box-shadow: none; }
-  }
 
   .btn-ghost {
     display: inline-flex;
@@ -220,51 +183,36 @@
   }
   .btn-ghost:hover {
     color: rgb(var(--ink));
-    background-color: rgb(var(--brand-50));
+    background-color: rgb(var(--shade) / 0.05);
   }
   .btn-ghost:active { transform: scale(0.97); }
 
-  /* Apple-style sheet footer — pill primary CTA (brand green, not purple) */
+  /* Phone sheet footer: the web's Cancelar + primary pair, side by side and
+     sized for touch. */
   .apple-sheet-footer {
     display: flex;
-    flex-direction: column;
     gap: 0.5rem;
   }
-  .apple-sheet-footer > div {
-    display: flex;
-    width: 100%;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .apple-sheet-footer .btn-primary {
-    width: 100%;
+  .apple-sheet-footer > button,
+  .apple-sheet-footer > a {
+    flex: 1 1 0;
     justify-content: center;
-    border-radius: 9999px;
-    padding: 0.875rem 1.25rem;
+    min-height: 2.75rem;
     font-size: 0.9375rem;
-    font-weight: 600;
-    box-shadow: 0 8px 20px rgb(var(--tint) / 0.28);
   }
-  .apple-sheet-footer .btn-ghost {
-    width: 100%;
-    justify-content: center;
-    border-radius: 9999px;
-    padding: 0.75rem 1.25rem;
-    font-size: 0.875rem;
+  .apple-sheet-footer > .btn-primary { font-weight: 600; }
+  .apple-sheet-footer > .btn-ghost {
+    border: 1px solid rgb(var(--line));
+    background: rgb(var(--surface));
+    color: rgb(var(--ink));
+    font-weight: 500;
   }
 
-  /* Softer form controls inside sheets (reference-style rounded fields) */
+  /* Fields in phone sheets: web fields, taller for touch. */
   .apple-sheet .field-input,
   .apple-sheet select.field-input,
   .apple-sheet textarea.field-input {
-    border-radius: 0.875rem;
-    border-color: rgb(var(--line));
-    background: rgb(var(--surface));
     min-height: 2.75rem;
-  }
-  .apple-sheet .field-input:focus {
-    border-color: rgb(var(--brand-500));
-    box-shadow: 0 0 0 3px rgb(var(--tint) / 0.12);
   }
 
   .action-btn {
@@ -281,13 +229,13 @@
   }
   .action-btn:hover {
     color: rgb(var(--ink));
-    background-color: rgb(var(--brand-50));
+    background-color: rgb(var(--shade) / 0.05);
   }
   .action-btn:active { transform: scale(0.90); }
 
   .action-btn-danger:hover {
     color: rgb(var(--crit));
-    background-color: rgba(185, 28, 28, 0.08);
+    background-color: rgb(var(--crit) / 0.08);
   }
 
   .field-input {
@@ -318,47 +266,26 @@
     .field-autofilled { animation: fieldAutofilled 1400ms ease-out; }
   }
 
-  /* Fjord aurora — cold olive light field, shared by desktop and mobile.
-     Painted on the scroll container so glass panes float over it. */
+  /* Page canvas behind the cards: --bg on phones (white cards need the
+     contrast on a small screen), --canvas on the web. */
   .workspace-mesh {
-    background:
-      radial-gradient(circle at 100% 0%, rgb(var(--fjord-teal) / 0.5), transparent 38%),
-      radial-gradient(circle at 0% 14%, rgb(var(--fjord-ice) / 0.55), transparent 34%),
-      radial-gradient(circle at 78% 34%, rgb(var(--fjord-slate) / 0.4), transparent 32%),
-      radial-gradient(circle at 0% 62%, rgb(var(--fjord-teal) / 0.3), transparent 34%),
-      radial-gradient(circle at 104% 76%, rgb(var(--brand-500) / 0.28), transparent 30%),
-      radial-gradient(circle at 20% 100%, rgb(var(--fjord-ice) / 0.45), transparent 36%),
-      linear-gradient(180deg, #e6eef1 0%, #dee8ec 45%, #e2ebee 100%);
+    background: rgb(var(--bg));
+  }
+  @media (min-width: 768px) {
+    .workspace-mesh { background: rgb(var(--canvas)); }
   }
 
-  /* Portrait KPI tiles — frosted glass on mesh */
+  /* Cards on phones (KPI tiles, property cards, empty states): the web card.
+     The class keeps its old name; there is no glass anymore. */
   .liquid-glass-tile {
     position: relative;
-    isolation: isolate;
-    background: linear-gradient(
-      165deg,
-      rgba(255, 255, 255, 0.9) 0%,
-      rgba(255, 255, 255, 0.74) 100%
-    );
-    /* No backdrop blur: tiles sit on the static mesh, blur would cost GPU for nothing. */
-    border: 1px solid rgba(255, 255, 255, 0.82);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -0.5px 0 rgba(15, 23, 42, 0.04),
-      0 10px 32px rgba(15, 23, 42, 0.06),
-      0 2px 8px rgba(0, 0, 0, 0.03);
+    background: rgb(var(--surface));
+    border: 1px solid rgb(var(--line));
   }
 
-  /* Opaque surface while sliding over destructive swipe chrome */
-  .liquid-glass-tile.liquid-glass-tile--opaque {
-    background: #ffffff;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  /* Property detail CTA — progressive frosted dissolve (blur on ::before only) */
+  /* Property page action bar: fades the page out under the buttons. */
   .property-detail-cta-bar {
-    --cta-surface: #e3ecef;
+    --cta-surface: rgb(var(--bg));
     position: fixed;
     left: 0;
     right: 0;
@@ -371,13 +298,8 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 0 20px max(20px, env(safe-area-inset-bottom, 0px));
-    border: none;
-    border-radius: 0;
     margin: 0;
-    background: transparent;
-    box-shadow: none;
   }
-
   .property-detail-cta-bar::before {
     content: '';
     position: absolute;
@@ -387,140 +309,49 @@
     background: linear-gradient(
       to bottom,
       transparent 0%,
-      color-mix(in srgb, var(--cta-surface) 70%, transparent) 50%,
-      color-mix(in srgb, var(--cta-surface) 95%, transparent) 100%
+      color-mix(in srgb, var(--cta-surface) 88%, transparent) 45%,
+      var(--cta-surface) 100%
     );
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 60%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 60%);
   }
 
-  @supports not (backdrop-filter: blur(1px)) {
-    .property-detail-cta-bar::before {
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-  }
-
-  /* Liquid glass — mobile chrome controls (search, icon buttons) */
+  /* Controls on phones (search, icon buttons, chips, buttons on photos):
+     a white control with a hairline, like the web's toolbar controls. */
   .liquid-glass {
     position: relative;
-    isolation: isolate;
-    background: linear-gradient(
-      165deg,
-      rgba(255, 255, 255, 0.72) 0%,
-      rgba(255, 255, 255, 0.42) 100%
-    );
-    backdrop-filter: blur(22px) saturate(1.55);
-    -webkit-backdrop-filter: blur(22px) saturate(1.55);
-    border: 1px solid rgba(255, 255, 255, 0.78);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -0.5px 0 rgb(var(--tint) / 0.06),
-      0 8px 28px rgb(var(--tint) / 0.1),
-      0 2px 6px rgba(0, 0, 0, 0.04);
+    background: rgb(var(--surface));
+    border: 1px solid rgb(var(--line));
   }
-
+  /* The selected chip / filled control: the primary blue. */
   .liquid-glass-brand {
     position: relative;
-    isolation: isolate;
-    background: linear-gradient(
-      165deg,
-      rgb(var(--brand-400) / 0.94) 0%,
-      rgb(var(--tint) / 0.9) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: rgb(var(--brand-600));
+    border: 1px solid transparent;
     color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.38),
-      inset 0 -0.5px 0 rgba(0, 0, 0, 0.12),
-      0 10px 28px rgb(var(--tint) / 0.32),
-      0 2px 6px rgb(var(--tint) / 0.14);
   }
 
-  /* Chip / dense controls — glass edge, no drop shadow */
-  .liquid-glass-flat {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -0.5px 0 rgb(var(--tint) / 0.06);
-  }
-
-  .liquid-glass-brand.liquid-glass-flat {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.38),
-      inset 0 -0.5px 0 rgba(0, 0, 0, 0.12);
-  }
-
-  /* Floating tab bar — lighter frosted glass (reference-style) */
+  /* Phone tab bar: a floating card. One soft shadow lifts it off the page. */
   .floating-tab-glass {
     position: relative;
-    isolation: isolate;
     overflow: hidden;
     border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.82);
-    background:
-      linear-gradient(
-        165deg,
-        rgba(255, 255, 255, 0.72) 0%,
-        rgba(255, 255, 255, 0.42) 55%,
-        rgba(255, 255, 255, 0.5) 100%
-      ),
-      rgba(255, 255, 255, 0.38);
-    backdrop-filter: blur(48px) saturate(1.7) contrast(1.06);
-    -webkit-backdrop-filter: blur(48px) saturate(1.7) contrast(1.06);
-    box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -0.5px 0 rgba(15, 23, 42, 0.04),
-      0 14px 40px rgba(15, 23, 42, 0.12),
-      0 4px 12px rgba(0, 0, 0, 0.04);
+    border: 1px solid rgb(var(--line));
+    background: rgb(var(--surface));
+    box-shadow: 0 10px 28px -14px rgb(var(--tint) / 0.28);
   }
-
-  .floating-tab-glass::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        ellipse 90% 55% at 50% -15%,
-        rgba(255, 255, 255, 0.85),
-        transparent 58%
-      ),
-      linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.5) 0%,
-        rgba(255, 255, 255, 0.12) 45%,
-        transparent 72%
-      );
+  /* Active tab: the web's selected-tab fill. */
+  .floating-tab-lens {
+    background: rgb(var(--brand-50));
   }
-
-  .floating-tab-glass::after {
-    content: '';
-    position: absolute;
-    inset: 1px;
-    z-index: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-  }
-
-  /* Separate create FAB — brand green, reference-like elevation */
   .floating-tab-fab {
-    isolation: isolate;
-    background: linear-gradient(
-      165deg,
-      rgb(var(--brand-400) / 0.98) 0%,
-      rgb(var(--tint) / 0.95) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.4),
-      inset 0 -0.5px 0 rgba(0, 0, 0, 0.14),
-      0 12px 28px rgb(var(--tint) / 0.38),
-      0 4px 10px rgba(15, 23, 42, 0.12);
+    background: rgb(var(--brand-600));
+    color: #ffffff;
+    box-shadow: 0 10px 24px -12px rgb(var(--brand-600) / 0.6);
+  }
+
+  /* Initials tile: the web's neutral thumb. */
+  .glass-orb {
+    background: rgb(var(--shade) / 0.045);
+    color: rgb(var(--ink-2));
   }
 
   /* Map overlay pins (MapLibre custom marker) */
@@ -534,35 +365,29 @@
     border: 0;
     background: transparent;
     cursor: pointer;
-    filter: drop-shadow(0 4px 10px rgb(var(--tint) / 0.35));
+    filter: drop-shadow(0 3px 6px rgb(var(--tint) / 0.3));
   }
-
   .mobile-map-pin__dot {
     display: block;
     width: 18px;
     height: 18px;
     border-radius: 9999px;
     border: 2.5px solid #ffffff;
-    background: linear-gradient(165deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-600)) 100%);
+    background: rgb(var(--brand-600));
     transform: translateY(-6px);
   }
-
   .mobile-map-pin:active .mobile-map-pin__dot {
     transform: translateY(-6px) scale(0.92);
   }
-
   .mobile-map-pin--selected {
-    filter: drop-shadow(0 6px 14px rgb(var(--tint) / 0.5));
     z-index: 2;
   }
-
   .mobile-map-pin--selected .mobile-map-pin__dot {
     width: 24px;
     height: 24px;
     border-width: 3.5px;
     transform: translateY(-8px);
   }
-
   .mobile-map-pin--selected:active .mobile-map-pin__dot {
     transform: translateY(-8px) scale(0.92);
   }
@@ -581,42 +406,6 @@
   body[data-mobile-map-open='true'] [data-floating-tab-bar] {
     visibility: hidden;
     pointer-events: none;
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    .liquid-glass {
-      background: #ffffff;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-    .liquid-glass-tile {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-    .property-detail-cta-bar::before {
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      background: linear-gradient(
-        to bottom,
-        transparent 0%,
-        color-mix(in srgb, var(--cta-surface) 85%, transparent) 50%,
-        color-mix(in srgb, var(--cta-surface) 96%, transparent) 100%
-      );
-    }
-    .liquid-glass-brand {
-      background: rgb(var(--brand-500));
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-    .floating-tab-glass {
-      background: #ffffff;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-    .floating-tab-fab {
-      background: rgb(var(--brand-500));
-    }
   }
 }
 
@@ -656,24 +445,8 @@
 }
 .kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgb(var(--tint) / 0.12);
-}
-.liquid-glass-tile.kpi-card:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -0.5px 0 rgba(15, 23, 42, 0.04),
-    0 8px 20px rgba(15, 23, 42, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
-/* KPI row scrolls horizontally — keep drop shadow within scrollport padding */
-.liquid-glass-tile.kpi-card {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -0.5px 0 rgba(15, 23, 42, 0.04),
-    0 6px 18px rgba(15, 23, 42, 0.07),
-    0 1px 4px rgba(0, 0, 0, 0.03);
-}
 .kpi-card:nth-child(1) { animation-delay:   0ms; }
 .kpi-card:nth-child(2) { animation-delay:  75ms; }
 .kpi-card:nth-child(3) { animation-delay: 150ms; }
@@ -918,229 +691,21 @@
 }
 
 
-/* ═══════════════════════════════════════════════════════════════════
- * Mobile shell (< md) — vibrant liquid glass
- * The shared Fjord aurora (.workspace-mesh) lights the scroll container;
- * bright white glass panes float over it in layers.
- * Elevation is diffuse and hue-tinted, never black. Accents use the
- * olive → deep-teal gradient. Same @layer as the base glass classes,
- * declared later → wins.
- * ═══════════════════════════════════════════════════════════════════ */
-@layer components {
-  @media (max-width: 767px) {
-    /* Primary panes: KPI tiles, property card bodies, empty states */
-    .liquid-glass-tile {
-      background: linear-gradient(
-        155deg,
-        rgba(255, 255, 255, 0.94) 0%,
-        rgba(255, 255, 255, 0.82) 50%,
-        rgba(236, 244, 246, 0.78) 100%
-      );
-      border: 1px solid rgba(255, 255, 255, 0.92);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 1),
-        inset 0 -1px 0 rgb(var(--tint) / 0.06),
-        0 24px 48px -18px rgb(var(--tint) / 0.28),
-        0 6px 14px -6px rgb(var(--fjord-teal) / 0.12);
-    }
-
-    /* Specular sheen — soft key light from the top-left */
-    .liquid-glass-tile::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      pointer-events: none;
-      background:
-        radial-gradient(ellipse 85% 55% at 14% 0%, rgba(255, 255, 255, 0.9), transparent 68%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, transparent 36%);
-    }
-
-    .liquid-glass-tile.kpi-card,
-    .liquid-glass-tile.kpi-card:hover {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 1),
-        0 20px 36px -16px rgb(var(--tint) / 0.3),
-        0 4px 10px -4px rgb(var(--fjord-teal) / 0.12);
-    }
-
-    /* Vivid pane — one tinted layer per screen to anchor the composition */
-    .liquid-glass-tile.glass-vivid,
-    .liquid-glass-tile.glass-vivid:hover {
-      color: #ffffff;
-      background:
-        radial-gradient(circle at 100% 0%, rgb(var(--fjord-ice) / 0.55), transparent 55%),
-        linear-gradient(150deg, rgb(var(--brand-400) / 0.92) 0%, rgb(var(--brand-500) / 0.9) 45%, rgb(var(--fjord-teal) / 0.9) 100%);
-      border-color: rgba(255, 255, 255, 0.5);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.6),
-        inset 0 -1px 0 rgba(20, 20, 90, 0.18),
-        0 22px 40px -14px rgb(var(--fjord-teal) / 0.55),
-        0 6px 14px -6px rgb(var(--brand-600) / 0.35);
-    }
-    .liquid-glass-tile.glass-vivid::before {
-      background:
-        radial-gradient(ellipse 80% 50% at 14% 0%, rgba(255, 255, 255, 0.45), transparent 70%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 40%);
-    }
-
-    /* Chrome controls: search, icon buttons, map pill */
-    .liquid-glass {
-      background: linear-gradient(
-        160deg,
-        rgba(255, 255, 255, 0.86) 0%,
-        rgba(246, 247, 255, 0.62) 100%
-      );
-      backdrop-filter: blur(26px) saturate(1.9);
-      -webkit-backdrop-filter: blur(26px) saturate(1.9);
-      border: 1px solid rgba(255, 255, 255, 0.95);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 1),
-        inset 0 -1px 0 rgb(var(--tint) / 0.06),
-        0 14px 30px -12px rgb(var(--tint) / 0.3),
-        0 2px 6px -2px rgb(var(--tint) / 0.1);
-    }
-
-    /* Glossy gradient accent — filter button, active chips */
-    .liquid-glass-brand {
-      color: #ffffff;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 50%),
-        linear-gradient(135deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-500)) 45%, rgb(var(--fjord-teal)) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.5);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.6),
-        inset 0 -1px 0 rgba(20, 20, 90, 0.2),
-        0 12px 26px -10px rgb(var(--fjord-teal) / 0.6),
-        0 3px 8px -3px rgb(var(--brand-600) / 0.35);
-    }
-
-    .liquid-glass-flat {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 1),
-        inset 0 -1px 0 rgb(var(--tint) / 0.06);
-    }
-    .liquid-glass-brand.liquid-glass-flat {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.6),
-        inset 0 -1px 0 rgba(20, 20, 90, 0.2),
-        0 8px 18px -10px rgb(var(--fjord-teal) / 0.6);
-    }
-
-    /* Tab bar — bright pane with a colored halo underneath */
-    .floating-tab-glass {
-      border-color: rgba(255, 255, 255, 0.96);
-      background: linear-gradient(
-        160deg,
-        rgba(255, 255, 255, 0.84) 0%,
-        rgba(246, 247, 255, 0.62) 60%,
-        rgba(238, 240, 255, 0.66) 100%
-      );
-      backdrop-filter: blur(40px) saturate(2);
-      -webkit-backdrop-filter: blur(40px) saturate(2);
-      box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 1),
-        inset 0 -1px 0 rgb(var(--tint) / 0.06),
-        0 22px 44px -16px rgb(var(--tint) / 0.42),
-        0 6px 16px -6px rgb(var(--fjord-teal) / 0.18);
-    }
-
-    /* Active-tab lens: a smaller glass capsule floating inside the bar */
-    .floating-tab-lens {
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 243, 255, 0.85) 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 1),
-        inset 0 -1px 0 rgb(var(--tint) / 0.08),
-        0 6px 14px -6px rgb(var(--tint) / 0.35);
-    }
-
-    /* Create FAB — glossy olive → teal orb */
-    .floating-tab-fab {
-      background:
-        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.6), transparent 42%),
-        linear-gradient(140deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-500)) 45%, rgb(var(--fjord-teal)) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.65),
-        inset 0 -2px 5px rgba(20, 20, 90, 0.22),
-        0 16px 32px -10px rgb(var(--fjord-teal) / 0.65),
-        0 4px 10px -2px rgb(var(--brand-700) / 0.25);
-    }
-
-    /* Avatar / small gradient orbs */
-    .glass-orb {
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      background:
-        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.55), transparent 45%),
-        linear-gradient(140deg, rgb(var(--fjord-ice)) 0%, rgb(var(--brand-500)) 50%, rgb(var(--fjord-teal)) 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        0 12px 24px -10px rgb(var(--fjord-teal) / 0.6);
-    }
-
-    .property-detail-cta-bar {
-      --surface: #e3ecef;
-    }
-
-    .btn-primary {
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 55%),
-        linear-gradient(135deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-500)) 45%, rgb(var(--fjord-teal)) 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.5),
-        0 12px 26px -10px rgb(var(--fjord-teal) / 0.55);
-    }
-
-    .mobile-map-pin__dot {
-      background: linear-gradient(140deg, rgb(var(--brand-400)) 0%, rgb(var(--fjord-teal)) 100%);
-    }
-  }
-
-  @media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
-    .liquid-glass,
-    .liquid-glass-tile,
-    .floating-tab-glass {
-      background: #ffffff;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-    .liquid-glass-tile.glass-vivid {
-      background: rgb(var(--brand-600));
-    }
-  }
-}
-
-/* Web shell (md+): flat canvas instead of the Fjord aurora. */
-@layer components {
-  @media (min-width: 768px) {
-    .workspace-mesh {
-      background: rgb(var(--canvas));
-    }
-  }
-}
-
 /*
- * Web shell (md+): one focus ring for every control. Solid brand-600 passes
+ * One focus ring for every control, on every screen size. Solid brand-600 passes
  * 3:1 on white and on --bg. Rows inside panels use .focus-inset so the ring
  * stays inside the panel's clipped edge.
  */
 @layer base {
-  @media (min-width: 768px) {
-    :where(a, button, summary, [role='button'], [role='option'], [role='menuitem'], [tabindex]):focus-visible {
-      outline: 2px solid rgb(var(--brand-600));
-      outline-offset: 2px;
-      border-radius: 8px;
-    }
+  :where(a, button, summary, [role='button'], [role='option'], [role='menuitem'], [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--brand-600));
+    outline-offset: 2px;
+    border-radius: 8px;
   }
 }
 @layer utilities {
-  @media (min-width: 768px) {
-    .focus-inset:focus-visible {
-      outline-offset: -2px;
-    }
+  .focus-inset:focus-visible {
+    outline-offset: -2px;
   }
 }
 

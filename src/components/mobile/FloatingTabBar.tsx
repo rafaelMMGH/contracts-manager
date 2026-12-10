@@ -265,7 +265,7 @@ export default function FloatingTabBar({ className }: FloatingTabBarProps) {
                 'active:scale-[0.97] motion-reduce:transition-none',
                 'select-none [-webkit-user-select:none] [-webkit-touch-callout:none]',
                 'transition-[color,background-color,box-shadow]',
-                isActive ? 'floating-tab-lens text-brand-600' : 'text-text-primary/55'
+                isActive ? 'floating-tab-lens text-brand-600' : 'text-text-muted'
               )}
               aria-label={tab.label}
               aria-current={isActive ? 'page' : undefined}
@@ -275,8 +275,7 @@ export default function FloatingTabBar({ className }: FloatingTabBarProps) {
                   'size-[20px] shrink-0 transition-[color,transform] duration-200',
                   'ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none'
                 )}
-                strokeWidth={isActive ? 2.25 : 1.75}
-                fill={isActive ? 'currentColor' : 'none'}
+                strokeWidth={isActive ? 2 : 1.75}
               />
               <span
                 className={cn(

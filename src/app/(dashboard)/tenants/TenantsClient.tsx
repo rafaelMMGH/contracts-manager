@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import {
   List,
   Mail,
+  Eye,
   Pencil,
   Phone,
   Plus,
@@ -289,7 +290,7 @@ function TenantMobileCard({
               <Mail className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
               <span className="truncate text-[11px] leading-none">{email}</span>
             </span>
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/[0.06] px-2 py-1">
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-shade/[0.06] px-2 py-1">
               <List className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
               <span className="text-[11px] font-medium tabular-nums leading-none text-text-primary">
                 {tenant._count.contracts}
@@ -532,6 +533,12 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
             },
           ]}
           rowActions={(t) => [
+            {
+              label: 'Ver inmueble',
+              icon: Eye,
+              onSelect: () => t.lease && router.push(`/houses/${t.lease.houseId}`),
+              unavailable: t.lease ? undefined : 'Sin inmueble: no tiene contrato',
+            },
             { label: 'Editar', icon: Pencil, onSelect: () => openEdit(t) },
             { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDeletingId(t.id) },
           ]}
@@ -624,7 +631,7 @@ export default function TenantsClient({ tenants }: { tenants: Tenant[] }) {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-crit text-white hover:bg-[#991B1B]"
+              className="bg-crit text-white hover:bg-crit/85"
             >
               Eliminar
             </AlertDialogAction>

@@ -39,6 +39,11 @@
     --fjord-teal: 46 122 120;
     --fjord-slate: 98 128 170;
     --fjord-ice: 160 210 226;
+    /* Cards and fields, and the ink used for quiet tints (hover, dividers, wells). */
+    --surface: 255 255 255;
+    --shade: 0 0 0;
+    /* Web content area, behind the cards. */
+    --canvas: 251 251 252;
   }
 
   /*
@@ -63,6 +68,40 @@
       --ink-3: 107 107 114; /* #6B6B72: ≥ 4.5:1 on white and on --bg */
       --line: 231 231 235;
       --tint: 23 23 25;
+    }
+
+    /*
+     * Dark (web shell only; set by the theme switch in the account menu).
+     * Same structure as light: a canvas, raised cards one step lighter, tints
+     * from white instead of black. Brand and status shift lighter to keep
+     * contrast on dark cards.
+     */
+    :root.dark {
+      color-scheme: dark;
+      --brand-50: 28 40 64;
+      --brand-100: 34 52 86;
+      --brand-200: 48 76 128;
+      --brand-300: 72 112 182;
+      --brand-400: 96 146 236;
+      --brand-500: 92 150 246;
+      --brand-600: 52 120 238; /* #3478EE: ≥ 4:1 with white text and on cards */
+      --brand-700: 82 142 244;
+      --brand-800: 150 186 250;
+      --brand-900: 200 220 252;
+      --bg: 15 15 17;
+      --surface: 26 26 29;
+      --canvas: 19 19 22;
+      --ink: 236 236 240;
+      --ink-2: 172 172 180;
+      --ink-3: 140 140 150; /* #8C8C96: ≥ 4.5:1 on the card */
+      --line: 46 46 52;
+      --tint: 0 0 0;
+      --shade: 255 255 255;
+      --crit: 240 82 82;
+      --warn: 240 168 60;
+      --warn-fill: 245 166 35;
+      --ok: 96 200 120;
+      --ok-fill: 76 175 80;
     }
   }
 
@@ -104,9 +143,9 @@
   :root {
     --background: rgb(var(--bg));
     --foreground: rgb(var(--ink));
-    --card: #ffffff;
+    --card: rgb(var(--surface));
     --card-foreground: rgb(var(--ink));
-    --popover: #ffffff;
+    --popover: rgb(var(--surface));
     --popover-foreground: rgb(var(--ink));
     --primary: rgb(var(--brand-500));
     --primary-foreground: #ffffff;
@@ -121,7 +160,7 @@
     --input: rgb(var(--line));
     --ring: rgb(var(--brand-500));
     --radius: 0.625rem;
-    --sidebar: #ffffff;
+    --sidebar: rgb(var(--surface));
     --sidebar-foreground: rgb(var(--ink));
     --sidebar-primary: rgb(var(--brand-500));
     --sidebar-primary-foreground: #ffffff;
@@ -219,8 +258,8 @@
   .apple-sheet select.field-input,
   .apple-sheet textarea.field-input {
     border-radius: 0.875rem;
-    border-color: #e5e5ea;
-    background: #ffffff;
+    border-color: rgb(var(--line));
+    background: rgb(var(--surface));
     min-height: 2.75rem;
   }
   .apple-sheet .field-input:focus {
@@ -257,7 +296,7 @@
     font-size: 0.8125rem;
     border-radius: 0.5rem;
     border: 1px solid rgb(var(--line));
-    background: #ffffff;
+    background: rgb(var(--surface));
     color: rgb(var(--ink));
     outline: none;
     transition: border-color 150ms, box-shadow 150ms;
@@ -270,7 +309,7 @@
   /* .field-input's background drops the arrow; this puts it back (stroke = ink-3). */
   .field-select {
     padding-right: 2.25rem;
-    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6B72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 0.875rem;
+    background: rgb(var(--surface)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6B72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 0.875rem;
   }
 
   /* Centered sheet (SlideSheet on the web) and fields filled from known data. */
@@ -319,7 +358,7 @@
 
   /* Property detail CTA — progressive frosted dissolve (blur on ::before only) */
   .property-detail-cta-bar {
-    --surface: #e3ecef;
+    --cta-surface: #e3ecef;
     position: fixed;
     left: 0;
     right: 0;
@@ -348,8 +387,8 @@
     background: linear-gradient(
       to bottom,
       transparent 0%,
-      color-mix(in srgb, var(--surface) 70%, transparent) 50%,
-      color-mix(in srgb, var(--surface) 95%, transparent) 100%
+      color-mix(in srgb, var(--cta-surface) 70%, transparent) 50%,
+      color-mix(in srgb, var(--cta-surface) 95%, transparent) 100%
     );
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -561,8 +600,8 @@
       background: linear-gradient(
         to bottom,
         transparent 0%,
-        color-mix(in srgb, var(--surface) 85%, transparent) 50%,
-        color-mix(in srgb, var(--surface) 96%, transparent) 100%
+        color-mix(in srgb, var(--cta-surface) 85%, transparent) 50%,
+        color-mix(in srgb, var(--cta-surface) 96%, transparent) 100%
       );
     }
     .liquid-glass-brand {
@@ -1078,7 +1117,7 @@
 @layer components {
   @media (min-width: 768px) {
     .workspace-mesh {
-      background: #fbfbfc;
+      background: rgb(var(--canvas));
     }
   }
 }
@@ -1220,6 +1259,7 @@
 .band-indicator {
   transition:
     transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 320ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 160ms ease-out;
 }
 
@@ -1285,4 +1325,23 @@
   .row-tip { transition: opacity 120ms ease-out; }
   .row-tip[data-starting-style],
   .row-tip[data-ending-style] { transform: none; }
+}
+
+/* ─── Theme change ────────────────────────────────────────────────────
+   The whole page crossfades into the new colors while the selection pill
+   slides (Sidebar › ThemeChoice). Only during a theme change. */
+.theme-fade::view-transition-old(root),
+.theme-fade::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Theme choice in the account menu: the pill slides to the picked option. */
+.theme-pill {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-pill { transition: none; }
 }

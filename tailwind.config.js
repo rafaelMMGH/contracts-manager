@@ -40,7 +40,9 @@ module.exports = {
           950: '#000000',
         },
         bg: 'rgb(var(--bg) / <alpha-value>)',
-        surface: '#ffffff',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        // Quiet tints: black in light, white in dark (hover fills, dividers, wells).
+        shade: 'rgb(var(--shade) / <alpha-value>)',
         // shadcn semantic tokens (from :root in globals.css)
         background: 'var(--background)',
         foreground: 'var(--foreground)',

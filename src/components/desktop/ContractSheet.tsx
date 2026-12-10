@@ -84,7 +84,7 @@ function Outcome({
       : 0
 
   return (
-    <div className="space-y-3 rounded-xl bg-black/[0.035] p-4">
+    <div className="space-y-3 rounded-xl bg-shade/[0.035] p-4">
       <div aria-live="polite">
         <p className="text-[12px] text-text-muted">
           {mode === 'edit' ? 'Contrato' : 'Nuevo contrato'} · {draft.months}{' '}
@@ -129,7 +129,7 @@ function Outcome({
                   'h-7 rounded-full border px-2.5 text-[12.5px] tabular-nums transition-colors',
                   on
                     ? 'border-brand-600 bg-brand-50 font-medium text-brand-600'
-                    : 'border-border bg-white text-text-secondary hover:border-black/20 hover:text-text-primary'
+                    : 'border-border bg-surface text-text-secondary hover:border-shade/20 hover:text-text-primary'
                 )}
               >
                 {pct === 0 ? 'Igual' : `+${pct}%`}

@@ -20,8 +20,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import ThemeChoice from '@/components/ThemeChoice'
 import type { SidebarLink, SidebarLinks } from '@/lib/sidebarLinks'
 import { SIDEBAR_COOKIE } from '@/lib/sidebarState'
 
@@ -34,7 +36,7 @@ const navigation = [
 ]
 
 const rowClass =
-  'focus-inset flex h-8 items-center gap-2.5 rounded-lg px-3 text-[13.5px] text-text-primary transition-colors duration-150 hover:bg-black/[0.04]'
+  'focus-inset flex h-8 items-center gap-2.5 rounded-lg px-3 text-[13.5px] text-text-primary transition-colors duration-150 hover:bg-shade/[0.04]'
 
 
 const EXPANDED_W = 232
@@ -97,13 +99,13 @@ function CompletenessCard({ complete, total }: { complete: number; total: number
   const filled = total > 0 ? Math.round((complete / total) * segments) : 0
   const allDone = total > 0 && complete === total
   return (
-    <div className="rounded-xl border border-border bg-white p-3">
+    <div className="rounded-xl border border-border bg-surface p-3">
       <div className="flex items-center gap-2">
         <span className="flex size-5 items-center justify-center rounded-md border border-border">
           <ClipboardCheck className="size-3 text-text-secondary" strokeWidth={2} />
         </span>
         <span className="text-[13px] font-medium text-text-primary">Fichas completas</span>
-        <span className="ml-auto rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[12px] font-medium text-text-primary tabular-nums">
+        <span className="ml-auto rounded-md bg-shade/[0.05] px-1.5 py-0.5 text-[12px] font-medium text-text-primary tabular-nums">
           {total}
         </span>
       </div>
@@ -121,7 +123,7 @@ function CompletenessCard({ complete, total }: { complete: number; total: number
             {Array.from({ length: segments }, (_, i) => (
               <span
                 key={i}
-                className={cn('h-2 flex-1 rounded-[1.5px]', i < filled ? 'bg-brand-500' : 'bg-black/[0.08]')}
+                className={cn('h-2 flex-1 rounded-[1.5px]', i < filled ? 'bg-brand-500' : 'bg-shade/[0.08]')}
               />
             ))}
           </div>
@@ -165,7 +167,7 @@ function LinkList({
               href={link.href}
               className={cn(
                 rowClass,
-                isActive(link.href) && 'bg-black/[0.06] font-medium hover:bg-black/[0.06]'
+                isActive(link.href) && 'bg-shade/[0.06] font-medium hover:bg-shade/[0.06]'
               )}
             >
               <Icon className="size-4 shrink-0 text-text-secondary" strokeWidth={1.7} />
@@ -230,7 +232,7 @@ export default function Sidebar({
       className={cn('relative flex shrink-0 flex-col overflow-hidden whitespace-nowrap bg-bg transition-[width]', EASE)}
     >
       <div className="flex items-center gap-2 px-4 pb-6 pt-[18px]">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-text-primary text-white">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-text-primary text-surface">
           <Building2 className="size-3.5" strokeWidth={2.2} />
         </span>
         <Fade hidden={collapsed} className="flex flex-1 items-center gap-2 pr-9">
@@ -250,7 +252,7 @@ export default function Sidebar({
           EASE,
           collapsed
             ? 'bg-bg opacity-0 hover:bg-[rgb(var(--line))] hover:opacity-100 focus-visible:opacity-100'
-            : 'hover:bg-black/[0.05]'
+            : 'hover:bg-shade/[0.05]'
         )}
       >
         <PanelLeft className="size-4" strokeWidth={1.8} />
@@ -270,7 +272,7 @@ export default function Sidebar({
                 title={collapsed ? item.name : undefined}
                 aria-label={collapsed ? item.name : undefined}
                 aria-current={active ? 'page' : undefined}
-                className={cn(rowClass, active && 'bg-black/[0.06] font-medium hover:bg-black/[0.06]')}
+                className={cn(rowClass, active && 'bg-shade/[0.06] font-medium hover:bg-shade/[0.06]')}
               >
                 <item.icon className="size-4 shrink-0 text-text-secondary" strokeWidth={1.7} />
                 <Fade hidden={collapsed} className="truncate">
@@ -310,7 +312,7 @@ export default function Sidebar({
             aria-label="Cuenta"
             className="flex w-full items-center gap-2.5 rounded-lg text-left"
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-text-primary text-[12px] font-semibold text-white">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-text-primary text-[12px] font-semibold text-surface">
               {initials(user.name)}
             </span>
             <Fade hidden={collapsed} className="flex flex-1 items-center gap-2.5">
@@ -326,6 +328,8 @@ export default function Sidebar({
             </Fade>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" side="top">
+            <ThemeChoice />
+            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => signOut({ callbackUrl: '/login' })}>
               <LogOut className="size-3.5" />
               Cerrar sesión

@@ -19,7 +19,7 @@ import { daysUntil, leaseToday, monthsBetween, remainingLabel } from '@/lib/leas
 import type { HouseLease, MobileHouseFormDefaults } from '@/lib/mobileHouses'
 import { cn } from '@/lib/utils'
 
-const card = 'rounded-[20px] border border-border bg-white'
+const card = 'rounded-[20px] border border-border bg-surface'
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2, minimumFractionDigits: 0 })
 const dateFormat = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
@@ -83,7 +83,7 @@ export default function HouseOverview({
           Inmuebles
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/[0.04] text-text-secondary">
+          <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-shade/[0.04] text-text-secondary">
             {cover ? (
               <Image src={cover} alt="" fill sizes="64px" className="object-cover" />
             ) : (
@@ -153,7 +153,7 @@ export default function HouseOverview({
                     rel="noopener noreferrer"
                     aria-label={`Abrir foto ${i + 1}`}
                     className={cn(
-                      'relative overflow-hidden rounded-lg bg-black/[0.04]',
+                      'relative overflow-hidden rounded-lg bg-shade/[0.04]',
                       i === 0 ? 'col-span-4 aspect-[4/3]' : 'aspect-square'
                     )}
                   >
@@ -165,7 +165,7 @@ export default function HouseOverview({
               <button
                 type="button"
                 onClick={onEdit}
-                className="mt-3 flex h-24 w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-black/20 text-[13px] font-medium text-text-secondary transition-colors hover:border-brand-600 hover:text-brand-600"
+                className="mt-3 flex h-24 w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-shade/20 text-[13px] font-medium text-text-secondary transition-colors hover:border-brand-600 hover:text-brand-600"
               >
                 <ImagePlus className="size-4" strokeWidth={1.8} aria-hidden />
                 Agregar fotos
@@ -228,7 +228,7 @@ function LeaseSummary({ lease }: { lease: HouseLease | null }) {
   return (
     <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-10 gap-y-5 border-t border-border pt-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.6fr)]">
       <div className="enter-rise flex min-w-0 items-center gap-3" style={delay(ENTER.tenant)}>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[12px] font-semibold text-text-secondary">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-shade/[0.05] text-[12px] font-semibold text-text-secondary">
           {initialsOf(lease.tenant)}
         </span>
         <div className="min-w-0">
@@ -256,7 +256,7 @@ function LeaseSummary({ lease }: { lease: HouseLease | null }) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
-          className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[0.07]"
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-shade/[0.07]"
         >
           <div
             className={cn('enter-bar h-full rounded-full', lease.state === 'sinRenovar' ? 'bg-crit' : termTone(daysLeft))}

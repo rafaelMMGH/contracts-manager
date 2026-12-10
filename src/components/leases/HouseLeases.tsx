@@ -37,7 +37,7 @@ export default function HouseLeases({
   return (
     <section
       aria-labelledby={titleId}
-      className="mt-6 md:mt-0 md:overflow-hidden md:rounded-[20px] md:border md:border-border md:bg-white"
+      className="mt-6 md:mt-0 md:overflow-hidden md:rounded-[20px] md:border md:border-border md:bg-surface"
     >
       <div className="flex items-center justify-between gap-3 md:px-5 md:py-3">
         <h2 id={titleId} className="text-[15px] font-medium text-text-primary md:font-semibold">
@@ -55,7 +55,7 @@ export default function HouseLeases({
       {leases.length === 0 ? (
         <p className="mt-2 text-[14px] text-text-secondary md:mt-0 md:px-5 md:pb-5 md:text-[13px]">Este inmueble aún no tiene contratos.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white md:mt-0 md:rounded-none md:border-x-0 md:border-b-0">
+        <ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface md:mt-0 md:rounded-none md:border-x-0 md:border-b-0">
           <IconActions>
             {leases.map((lease, i) => (
               <LeaseRow key={lease.id} index={i} lease={lease} onAction={onAction} onEdit={onEdit} />
@@ -139,7 +139,7 @@ function LeaseRow({
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`Acciones del contrato de ${lease.tenant}`}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/[0.05] hover:text-text-primary md:hidden"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-shade/[0.05] hover:text-text-primary md:hidden"
           >
             <MoreHorizontal className="size-4" strokeWidth={2} />
           </DropdownMenuTrigger>
@@ -158,7 +158,7 @@ function LeaseRow({
       </div>
 
       {unsigned && !lease.blockedBy ? (
-        <button type="button" onClick={() => onAction('sign', lease)} className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-[13px] font-medium text-brand-600 transition-colors hover:bg-black/[0.03]">
+        <button type="button" onClick={() => onAction('sign', lease)} className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-[13px] font-medium text-brand-600 transition-colors hover:bg-shade/[0.03]">
           Marcar como firmado
         </button>
       ) : null}

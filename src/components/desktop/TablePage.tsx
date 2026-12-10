@@ -103,11 +103,11 @@ type Props<T> = {
 const PAGE_SIZES = [10, 25, 50]
 
 export const controlClass =
-  'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-white px-3 text-[13px] font-medium text-text-primary transition-colors hover:bg-black/[0.03] disabled:pointer-events-none disabled:opacity-40'
+  'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[13px] font-medium text-text-primary transition-colors hover:bg-shade/[0.03] disabled:pointer-events-none disabled:opacity-40'
 const inputFocus =
   'focus:ring-0 focus:ring-offset-0 focus-visible:[outline:2px_solid_rgb(var(--brand-600))] focus-visible:[outline-offset:2px]'
 const checkboxClass = cn(
-  'block size-[18px] cursor-pointer rounded-[5px] border-black/20 text-brand-600',
+  'block size-[18px] cursor-pointer rounded-[5px] border-shade/20 bg-surface text-brand-600',
   inputFocus
 )
 const panelActionClass =
@@ -400,7 +400,7 @@ export default function TablePage<T extends { id: string }>({
 
   return (
     <div className={cn('home-enter w-full space-y-2.5', quick && 'home-quick')}>
-      <section className="rounded-[20px] border border-border bg-white px-6 py-5">
+      <section className="rounded-[20px] border border-border bg-surface px-6 py-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2
@@ -422,8 +422,8 @@ export default function TablePage<T extends { id: string }>({
           {tabs.map((t, i) => {
             const on = t.id === activeTab
             const className = cn(
-              'press relative inline-flex h-9 items-center rounded-full border border-border bg-white px-3.5 text-[13px] font-medium',
-              on ? 'text-brand-600' : 'text-text-primary hover:bg-black/[0.03]'
+              'press relative inline-flex h-9 items-center rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium',
+              on ? 'text-brand-600' : 'text-text-primary hover:bg-shade/[0.03]'
             )
             const content = (
               <>
@@ -471,7 +471,7 @@ export default function TablePage<T extends { id: string }>({
       </section>
 
       <section
-        className="enter-rise rounded-[20px] border border-border bg-white px-6 py-4"
+        className="enter-rise rounded-[20px] border border-border bg-surface px-6 py-4"
         style={{ ['--d' as string]: `${ENTER.table}ms` }}
       >
         <div className="flex flex-wrap items-center gap-2.5">
@@ -493,7 +493,7 @@ export default function TablePage<T extends { id: string }>({
               aria-label={`Buscar en ${title.toLowerCase()}`}
               placeholder="Buscar"
               className={cn(
-                'h-9 w-full rounded-lg border-0 bg-black/[0.035] py-0 pl-9 pr-9 text-[13.5px] text-text-primary placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden',
+                'h-9 w-full rounded-lg border-0 bg-shade/[0.035] py-0 pl-9 pr-9 text-[13.5px] text-text-primary placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden',
                 inputFocus
               )}
             />
@@ -502,7 +502,7 @@ export default function TablePage<T extends { id: string }>({
                 type="button"
                 aria-label="Limpiar búsqueda"
                 onClick={clearSearch}
-                className="absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-black/[0.06] hover:text-text-primary"
+                className="absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-shade/[0.06] hover:text-text-primary"
               >
                 <X className="size-3.5" strokeWidth={2} aria-hidden />
               </button>
@@ -519,7 +519,7 @@ export default function TablePage<T extends { id: string }>({
                   </span>
                 ) : null}
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-[min(420px,var(--available-height))] bg-white">
+              <DropdownMenuContent align="end" className="max-h-[min(420px,var(--available-height))] bg-surface">
                 {filters.map((f) => (
                   <DropdownMenuGroup key={f.label}>
                     <DropdownMenuLabel>{f.label}</DropdownMenuLabel>
@@ -574,11 +574,11 @@ export default function TablePage<T extends { id: string }>({
                 )}
               >
                 <DropdownMenu>
-                  <DropdownMenuTrigger className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-text-primary transition-colors hover:bg-black/[0.04]">
+                  <DropdownMenuTrigger className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-text-primary transition-colors hover:bg-shade/[0.04]">
                     <Layers className="size-4 text-text-muted" strokeWidth={1.8} aria-hidden />
                     Agrupar
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent className="min-w-48 bg-white">
+                  <DropdownMenuContent className="min-w-48 bg-surface">
                     {groupable.map((c) => (
                       <DropdownMenuCheckboxItem
                         key={c.id}
@@ -598,7 +598,7 @@ export default function TablePage<T extends { id: string }>({
                       key={l.id}
                       {...dragProps(l.id, 'chip')}
                       {...dropProps(l.id)}
-                      className="inline-flex h-8 cursor-grab items-center rounded-lg border border-border bg-white text-[13px] text-text-primary active:cursor-grabbing"
+                      className="inline-flex h-8 cursor-grab items-center rounded-lg border border-border bg-surface text-[13px] text-text-primary active:cursor-grabbing"
                     >
                       <button
                         type="button"
@@ -608,7 +608,7 @@ export default function TablePage<T extends { id: string }>({
                             prev.map((g) => (g.id === l.id ? { ...g, dir: g.dir === 1 ? -1 : 1 } : g))
                           )
                         }
-                        className="inline-flex h-full items-center gap-1.5 rounded-l-lg pl-2.5 pr-1.5 font-medium hover:bg-black/[0.03]"
+                        className="inline-flex h-full items-center gap-1.5 rounded-l-lg pl-2.5 pr-1.5 font-medium hover:bg-shade/[0.03]"
                       >
                         {columnLabel(l.id)}
                         <DirIcon className="size-3.5 text-text-muted" strokeWidth={2} aria-hidden />
@@ -617,7 +617,7 @@ export default function TablePage<T extends { id: string }>({
                         type="button"
                         aria-label={`Dejar de agrupar por ${columnLabel(l.id)}`}
                         onClick={() => ungroup(l.id)}
-                        className="flex h-full w-7 items-center justify-center rounded-r-lg text-text-muted hover:bg-black/[0.03] hover:text-text-primary"
+                        className="flex h-full w-7 items-center justify-center rounded-r-lg text-text-muted hover:bg-shade/[0.03] hover:text-text-primary"
                       >
                         <X className="size-3.5" strokeWidth={2} aria-hidden />
                       </button>
@@ -662,7 +662,7 @@ export default function TablePage<T extends { id: string }>({
               <table className={cn('w-full border-separate border-spacing-0 text-left', tableClassName)}>
                 <caption className="sr-only">{title}</caption>
                 <thead>
-                  <tr className="text-[12px] text-text-muted [&>th]:h-9 [&>th]:bg-black/[0.025] [&>th]:font-medium">
+                  <tr className="text-[12px] text-text-muted [&>th]:h-9 [&>th]:bg-shade/[0.025] [&>th]:font-medium">
                     <th scope="col" className="w-10 rounded-l-lg pl-2.5">
                       <input
                         type="checkbox"
@@ -730,7 +730,7 @@ export default function TablePage<T extends { id: string }>({
                         <tr
                           key={line.key}
                           style={enterRow(i)}
-                          className="enter-row bg-black/[0.02] text-[13px] [&>td]:h-10 [&>td]:border-b [&>td]:border-border"
+                          className="enter-row bg-shade/[0.02] text-[13px] [&>td]:h-10 [&>td]:border-b [&>td]:border-border"
                         >
                           {/* The label runs over the empty cells, so it never widens a column. */}
                           <td colSpan={2} className="max-w-0 whitespace-nowrap">
@@ -739,7 +739,7 @@ export default function TablePage<T extends { id: string }>({
                               aria-expanded={open}
                               onClick={() => toggleGroup(line)}
                               style={{ marginLeft: 6 + line.depth * 20 }}
-                              className="inline-flex h-8 items-center gap-2 rounded-lg px-1.5 text-text-secondary transition-colors hover:bg-black/[0.04]"
+                              className="inline-flex h-8 items-center gap-2 rounded-lg px-1.5 text-text-secondary transition-colors hover:bg-shade/[0.04]"
                             >
                               <ChevronRight
                                 className={cn('size-4 text-text-muted transition-transform motion-reduce:transition-none', open && 'rotate-90')}
@@ -769,7 +769,7 @@ export default function TablePage<T extends { id: string }>({
                         style={enterRow(i)}
                         className={cn(
                           'home-row enter-row text-[13.5px] text-text-secondary transition-colors [&>td]:h-[58px] [&>td]:border-b [&>td]:border-border',
-                          on ? 'bg-brand-50/60' : 'hover:bg-black/[0.015]'
+                          on ? 'bg-brand-50/60' : 'hover:bg-shade/[0.015]'
                         )}
                       >
                         <td className="pl-2.5">
@@ -839,8 +839,8 @@ export default function TablePage<T extends { id: string }>({
                           className={cn(
                             'h-9 min-w-9 rounded-lg px-2 text-[13px] tabular-nums transition-colors',
                             n === page
-                              ? 'bg-black/[0.04] font-medium text-text-primary'
-                              : 'text-text-secondary hover:bg-black/[0.03]'
+                              ? 'bg-shade/[0.04] font-medium text-text-primary'
+                              : 'text-text-secondary hover:bg-shade/[0.03]'
                           )}
                         >
                           {n}
@@ -892,7 +892,7 @@ export function TableIdentity({
         aria-hidden
         data-thumb
         className={cn(
-          'relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/[0.045] text-[12px] font-semibold text-text-secondary',
+          'relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-shade/[0.045] text-[12px] font-semibold text-text-secondary',
           // Answers the pointer only where the name opens something.
           href && 'home-row-icon'
         )}
@@ -918,7 +918,7 @@ export function TableStatus({ dot, dashed, children }: { dot: string; dashed?: b
   return (
     <span
       className={cn(
-        'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-white px-2 text-[12px] font-medium text-text-primary',
+        'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-2 text-[12px] font-medium text-text-primary',
         dashed && 'border-dashed'
       )}
     >

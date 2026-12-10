@@ -140,7 +140,7 @@ export default function HouseImageGallery({
           aria-label={
             uploading ? 'Subiendo fotos' : `Agregar fotos, ${images.length} de ${MAX_HOUSE_IMAGES}`
           }
-          className="flex size-16 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-black/20 bg-white text-[12px] font-medium text-text-secondary transition-colors hover:border-brand-600 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex size-16 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-shade/20 bg-surface text-[12px] font-medium text-text-secondary transition-colors hover:border-brand-600 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {uploading ? (
             <Loader2 className="size-4 animate-spin" strokeWidth={1.8} aria-hidden />
@@ -186,7 +186,7 @@ export default function HouseImageGallery({
               onDragOver={(e) => onDragOver(e, i)}
               onDragEnd={onDragEnd}
               className={cn(
-                'group relative aspect-square overflow-hidden rounded-xl border border-black/[0.08] bg-bg',
+                'group relative aspect-square overflow-hidden rounded-xl border border-shade/[0.08] bg-bg',
                 dragIndex === i && 'opacity-60 ring-2 ring-brand-500/40'
               )}
             >

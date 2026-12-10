@@ -232,7 +232,7 @@ export function useCommandList(open: boolean) {
 export type CommandList = ReturnType<typeof useCommandList>;
 
 export const Kbd = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-border bg-white px-1 font-sans text-[12px] text-text-muted">
+  <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-border bg-surface px-1 font-sans text-[12px] text-text-muted">
     {children}
   </kbd>
 );
@@ -323,7 +323,7 @@ export function CommandScopes({
             "h-7 rounded-full px-2.5 text-[12.5px] transition-colors",
             list.scope === s.id
               ? "bg-brand-50 font-medium text-brand-600"
-              : "text-text-secondary hover:bg-black/[0.05]",
+              : "text-text-secondary hover:bg-shade/[0.05]",
           )}
         >
           {s.label}
@@ -414,7 +414,7 @@ export function CommandResults({
                   onClick={() => onChoose(row)}
                   className={cn(
                     "flex w-full cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-left",
-                    i === active && "bg-black/[0.05]",
+                    i === active && "bg-shade/[0.05]",
                   )}
                 >
                   <row.icon

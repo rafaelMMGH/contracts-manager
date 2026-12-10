@@ -17,7 +17,7 @@ function BrandMark({ inverted = false, className }: { inverted?: boolean; classN
       <span
         className={cn(
           'flex size-7 shrink-0 items-center justify-center rounded-md',
-          inverted ? 'bg-white text-text-primary' : 'bg-text-primary text-white'
+          inverted ? 'bg-surface text-text-primary' : 'bg-text-primary text-surface'
         )}
       >
         <Building2 className="size-4" strokeWidth={2.2} aria-hidden />
@@ -91,7 +91,7 @@ export default function LoginPage() {
 
           <form
             onSubmit={handleSubmit}
-            className="overflow-hidden rounded-[20px] border border-border bg-white"
+            className="overflow-hidden rounded-[20px] border border-border bg-surface"
           >
             <div className="space-y-4 px-6 py-6">
               <div>

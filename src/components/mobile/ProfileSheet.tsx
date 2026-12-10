@@ -77,7 +77,7 @@ function ShellList({
 }) {
   return (
     <GlassCard>
-      <ul className="divide-y divide-black/[0.06]">
+      <ul className="divide-y divide-shade/[0.06]">
         {rows.map((row) => {
           const content = (
             <>
@@ -100,14 +100,14 @@ function ShellList({
                 <Link
                   href={row.href}
                   onClick={() => onNavigate?.()}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-black/[0.03]"
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-shade/[0.03]"
                 >
                   {content}
                 </Link>
               ) : (
                 <button
                   type="button"
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-black/[0.03]"
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-shade/[0.03]"
                 >
                   {content}
                 </button>
@@ -156,7 +156,7 @@ export default function ProfileSheet({
               <div className="flex shrink-0 flex-col items-center">
                 <div className="flex w-full justify-center pb-1 pt-3">
                   <span
-                    className="h-1 w-10 rounded-full bg-black/15"
+                    className="h-1 w-10 rounded-full bg-shade/15"
                     aria-hidden
                   />
                 </div>
@@ -191,7 +191,7 @@ export default function ProfileSheet({
                     </div>
                     <button
                       type="button"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-black/[0.04] text-text-secondary transition-transform active:scale-[0.96]"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-shade/[0.04] text-text-secondary transition-transform active:scale-[0.96]"
                       aria-label="Editar perfil"
                     >
                       <Pencil className="size-4" strokeWidth={1.75} />

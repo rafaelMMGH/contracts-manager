@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import './globals.css'
 import { Providers } from './providers'
 import { cn } from '@/lib/utils'
+import { THEME_SCRIPT } from '@/lib/themeScript'
 
 const lufga = localFont({
   src: [
@@ -27,7 +28,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="es" className={cn('font-sans', lufga.variable)}>
+    // The theme script may add `dark` before React hydrates.
+    <html lang="es" className={cn('font-sans', lufga.variable)} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="font-sans antialiased">
         <a
           href="#main-content"

@@ -87,7 +87,7 @@ export default function CommandPalette() {
     <Dialog open={open} onOpenChange={(v) => show(v)}>
       <DialogContent
         showCloseButton={false}
-        className="top-[18%] max-w-[560px] translate-y-0 gap-0 overflow-hidden rounded-xl bg-white p-0 sm:max-w-[560px]"
+        className="top-[18%] max-w-[560px] translate-y-0 gap-0 overflow-hidden rounded-xl bg-surface p-0 sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">Buscar</DialogTitle>
         <div className="flex items-center gap-2.5 border-b border-border px-4">

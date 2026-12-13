@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import {
   CONTRACT_BANDS,
@@ -32,7 +31,7 @@ export default async function ContractsPage({
 }: {
   searchParams: Promise<{ propietario?: string; vence?: string; ver?: string }>
 }) {
-  const session = await getServerSession(authOptions)
+  const session = await getSession()
   const userId = session!.user.id
   const sp = await searchParams
 

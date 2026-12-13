@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { leaseSelect } from '@/lib/houseContract'
 import { displayStatusFrom, resolveLeases } from '@/lib/leaseRules'
@@ -7,7 +6,7 @@ import HousesClient from './HousesClient'
 import MobileHousesListRedirect from './MobileHousesListRedirect'
 
 export default async function HousesPage() {
-  const session = await getServerSession(authOptions)
+  const session = await getSession()
   const [houses, owners] = await Promise.all([
     prisma.house.findMany({
       where: { userId: session!.user.id },

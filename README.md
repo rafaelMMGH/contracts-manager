@@ -33,7 +33,7 @@ Desktop and mobile web have separate layouts. The native iOS app is not in this 
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS 3, shadcn, Base UI, Headless UI |
 | Database | PostgreSQL with Prisma 5 |
-| Auth | NextAuth.js v4 (web), JWT (mobile API) |
+| Auth | Better Auth (web), JWT (mobile API) |
 | Photos | Vercel Blob |
 | Maps | MapLibre, geocoding with Nominatim (OpenStreetMap) |
 | PDF | `@react-pdf/renderer` |
@@ -79,7 +79,7 @@ You need Node.js 24 and PostgreSQL 14 or later.
    |---|---|
    | `DATABASE_URL` | Database connection used by the app |
    | `DATABASE_URL_UNPOOLED` | Direct connection used by migrations; same value as above for local Postgres |
-   | `NEXTAUTH_SECRET` | Signs web sessions |
+   | `NEXTAUTH_SECRET` | Signs web sessions (Better Auth; the name is from the earlier library) |
    | `NEXTAUTH_URL` | App URL, `http://localhost:3000` locally |
    | `MOBILE_JWT_SECRET` | Signs mobile API tokens; not needed while the mobile API is off |
    | `MCP_DEV_USER_MAIL` | Email of the local user the MCP server acts as; development only |

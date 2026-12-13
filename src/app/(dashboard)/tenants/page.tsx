@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { getContractsIndex, type ContractRow } from '@/lib/contractsIndex'
 import { LEASE_STATE_PRIORITY } from '@/lib/contractStates'
 import { prisma } from '@/lib/prisma'
@@ -8,7 +7,7 @@ import TenantsClient from './TenantsClient'
 const rank = (r: ContractRow) => LEASE_STATE_PRIORITY.indexOf(r.state)
 
 export default async function TenantsPage() {
-  const session = await getServerSession(authOptions)
+  const session = await getSession()
   const userId = session!.user.id
   const [tenants, { rows }] = await Promise.all([
     prisma.tenant.findMany({

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
-import { signOut } from 'next-auth/react'
+import { signOut } from '@/lib/authClient'
 import {
   Building2,
   ClipboardCheck,
@@ -330,7 +330,7 @@ export default function Sidebar({
           <DropdownMenuContent align="start" side="top">
             <ThemeChoice />
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => signOut({ callbackUrl: '/login' })}>
+            <DropdownMenuItem onClick={() => signOut()}>
               <LogOut className="size-3.5" />
               Cerrar sesión
             </DropdownMenuItem>

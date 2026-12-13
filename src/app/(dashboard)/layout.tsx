@@ -1,7 +1,6 @@
-import { getServerSession } from 'next-auth'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { authOptions } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { getSidebarLinks } from '@/lib/sidebarLinks'
 import Sidebar from '@/components/Sidebar'
 import { SIDEBAR_COOKIE } from '@/lib/sidebarState'
@@ -15,7 +14,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await getServerSession(authOptions)
+  const session = await getSession()
   if (!session) redirect('/login')
   const [sidebarLinks, cookieStore] = await Promise.all([
     getSidebarLinks(session.user.id),

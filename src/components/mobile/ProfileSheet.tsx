@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { signOut } from 'next-auth/react'
+import { signOut } from '@/lib/authClient'
 import { Drawer } from '@base-ui/react/drawer'
 import {
   Bell,
@@ -209,7 +209,7 @@ export default function ProfileSheet({
 
                 <button
                   type="button"
-                  onClick={() => signOut({ callbackUrl: '/login' })}
+                  onClick={() => signOut()}
                   className="liquid-glass flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[15px] font-medium text-text-primary transition-transform active:scale-[0.98]"
                 >
                   <LogOut className="size-4" strokeWidth={2} />

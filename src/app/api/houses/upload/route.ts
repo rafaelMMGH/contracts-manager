@@ -1,8 +1,7 @@
 import { randomUUID } from 'crypto'
 import { put } from '@vercel/blob'
-import { getServerSession } from 'next-auth'
 import { NextRequest, NextResponse } from 'next/server'
-import { authOptions } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { getMobileUserId } from '@/lib/mobileAuth'
 import { prisma } from '@/lib/prisma'
 import {
@@ -21,26 +20,8 @@ async function resolveUserId(request: NextRequest): Promise<string | null> {
     return exists?.id ?? null
   }
 
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return null
-
-  if (session.user.id) {
-    const byId = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { id: true },
-    })
-    if (byId) return byId.id
-  }
-
-  if (session.user.email) {
-    const byEmail = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true },
-    })
-    if (byEmail) return byEmail.id
-  }
-
-  return null
+  const session = await getSession()
+  return session?.user.id ?? null
 }
 
 function extForMime(mime: string): string {

@@ -39,9 +39,9 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    const { error } = await authClient.signIn
+    const { data, error } = await authClient.signIn
       .email({ email, password })
-      .catch(() => ({ error: { status: 0 } }))
+      .catch(() => ({ data: null, error: { status: 0 } }))
 
     setLoading(false)
 
@@ -53,7 +53,8 @@ export default function LoginPage() {
             ? 'Correo o contraseña incorrectos'
             : 'No pudimos iniciar sesión. Inténtalo de nuevo.'
       )
-    } else {
+    } else if (!data?.redirect) {
+      // Coming from Claude or ChatGPT, the client goes on to the consent page by itself.
       router.push('/')
       router.refresh()
     }

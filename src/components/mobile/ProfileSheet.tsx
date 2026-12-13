@@ -12,6 +12,7 @@ import {
   LogOut,
   Mail,
   Pencil,
+  Plug,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ThemeChoiceInline } from '@/components/ThemeChoice'
@@ -41,6 +42,7 @@ type ShellRow = {
 const GENERAL_ROWS: ShellRow[] = [
   { label: 'Historial de contratos', icon: FileClock },
   { label: 'Ajustes de notificaciones', icon: Bell },
+  { label: 'Conexiones', icon: Plug, href: '/connections' },
 ]
 
 const HELP_ROWS: ShellRow[] = [

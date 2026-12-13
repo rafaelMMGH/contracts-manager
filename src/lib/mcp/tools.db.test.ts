@@ -57,8 +57,8 @@ const TOOLS = [
 ]
 
 describe('MCP server', () => {
-  it('is closed outside development', async () => {
-    expect((await POST(request('tools/list'))).status).toBe(404)
+  it('is closed without a token', async () => {
+    expect((await POST(request('tools/list'))).status).toBe(401)
   })
 
   it('offers only read-only tools, and none accepts a user id', async () => {

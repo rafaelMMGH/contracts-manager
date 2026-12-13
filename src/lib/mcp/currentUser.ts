@@ -1,19 +1,14 @@
-import { prisma } from "@/lib/prisma"
+import { AsyncLocalStorage } from 'node:async_hooks'
+
+const caller = new AsyncLocalStorage<string>()
+
+/** Runs a request for the gestor its token belongs to. Only /api/mcp calls this, after checking the token. */
+export function runAsUser<T>(userId: string, work: () => T): T {
+  return caller.run(userId, work)
+}
 
 export async function getCurrentUserId(): Promise<string> {
-  if (process.env.NODE_ENV !== "development") {
-    throw new Error('MCP: no hay usuario fuera de desarrollo');
-  }
-
-  const email = process.env.MCP_DEV_USER_MAIL
-  if (!email) throw new Error('MCP: falta MCP_DEV_USER_MAIL')
-
-
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true }
-  })
-  if (!user) throw new Error('MCP: El usuario de MCP_DEV_USER_MAIL no existe')
-
-  return user.id;
+  const userId = caller.getStore()
+  if (!userId) throw new Error('MCP: llamada sin usuario')
+  return userId
 }

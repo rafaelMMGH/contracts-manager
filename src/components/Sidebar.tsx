@@ -11,6 +11,7 @@ import {
   Home,
   KeyRound,
   LogOut,
+  Plug,
   PanelLeft,
   Settings,
   Users,
@@ -330,6 +331,10 @@ export default function Sidebar({
           <DropdownMenuContent align="start" side="top">
             <ThemeChoice />
             <DropdownMenuSeparator />
+            <DropdownMenuItem render={<Link href="/connections" />}>
+              <Plug className="size-3.5" />
+              Conexiones
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => signOut()}>
               <LogOut className="size-3.5" />
               Cerrar sesión

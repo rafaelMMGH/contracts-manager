@@ -22,7 +22,7 @@ A rental management app for the Mexican market, with a Spanish UI. Property mana
 | `/houses`, `/houses/[id]` | Property list and detail, where contracts are also managed |
 | `/tenants`, `/owners` | Lists, with create and edit |
 | `/api/mobile/*` | JWT API for the planned iOS app; turned off for now (`MOBILE_API_ENABLED` in `src/lib/mobileAuth.ts`) |
-| `/api/mcp` | MCP server for Claude and ChatGPT, read-only. Local development only until OAuth is in place; tools in `src/lib/mcp` |
+| `/api/mcp` | MCP server for Claude and ChatGPT, read-only, with OAuth. Each gestor allows it at `/consent` and disconnects it at `/connections`; `npm run mcp:access -- email on` opens it for an account. Tools in `src/lib/mcp` |
 
 Desktop and mobile web have separate layouts. The native iOS app is not in this repo.
 
@@ -33,7 +33,7 @@ Desktop and mobile web have separate layouts. The native iOS app is not in this 
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS 3, shadcn, Base UI, Headless UI |
 | Database | PostgreSQL with Prisma 5 |
-| Auth | Better Auth (web), JWT (mobile API) |
+| Auth | Better Auth (web, and OAuth for the MCP), JWT (mobile API) |
 | Photos | Vercel Blob |
 | Maps | MapLibre, geocoding with Nominatim (OpenStreetMap) |
 | PDF | `@react-pdf/renderer` |
@@ -79,10 +79,9 @@ You need Node.js 24 and PostgreSQL 14 or later.
    |---|---|
    | `DATABASE_URL` | Database connection used by the app |
    | `DATABASE_URL_UNPOOLED` | Direct connection used by migrations; same value as above for local Postgres |
-   | `NEXTAUTH_SECRET` | Signs web sessions (Better Auth; the name is from the earlier library) |
-   | `NEXTAUTH_URL` | App URL, `http://localhost:3000` locally |
+   | `NEXTAUTH_SECRET` | Signs web sessions and encrypts the MCP's signing keys. If you change it, empty the `Jwks` table. (The name is from the earlier library) |
+   | `NEXTAUTH_URL` | App URL, `http://localhost:3000` locally. Must be the exact public address in production: logins and the MCP depend on it |
    | `MOBILE_JWT_SECRET` | Signs mobile API tokens; not needed while the mobile API is off |
-   | `MCP_DEV_USER_MAIL` | Email of the local user the MCP server acts as; development only |
    | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token; only needed to upload photos |
 
 3. Run the migrations and create the first user:

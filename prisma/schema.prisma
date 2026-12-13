@@ -24,8 +24,10 @@ model User {
   contractNotifications ContractNotification[]
 
   // NextAuth required fields
-  accounts Account[]
-  sessions Session[]
+  accounts  Account[]
+  sessions  Session[]
+  mcpAccess McpAccess?
+  mcpCalls  McpCall[]
 }
 
 model Account {
@@ -230,4 +232,26 @@ model RateLimit {
   resetAt DateTime @db.Timestamptz(3)
 
   @@index([resetAt])
+}
+
+model McpAccess {
+  userId    String   @id
+  enabled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model McpCall {
+  id         String   @id @default(cuid())
+  userId     String
+  tool       String
+  ok         Boolean
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
 }

@@ -22,6 +22,7 @@ A rental management app for the Mexican market, with a Spanish UI. Property mana
 | `/houses`, `/houses/[id]` | Property list and detail, where contracts are also managed |
 | `/tenants`, `/owners` | Lists, with create and edit |
 | `/api/mobile/*` | JWT API for the planned iOS app; turned off for now (`MOBILE_API_ENABLED` in `src/lib/mobileAuth.ts`) |
+| `/api/mcp` | MCP server for Claude and ChatGPT, read-only. Local development only until OAuth is in place; tools in `src/lib/mcp` |
 
 Desktop and mobile web have separate layouts. The native iOS app is not in this repo.
 
@@ -81,6 +82,7 @@ You need Node.js 24 and PostgreSQL 14 or later.
    | `NEXTAUTH_SECRET` | Signs web sessions |
    | `NEXTAUTH_URL` | App URL, `http://localhost:3000` locally |
    | `MOBILE_JWT_SECRET` | Signs mobile API tokens; not needed while the mobile API is off |
+   | `MCP_DEV_USER_MAIL` | Email of the local user the MCP server acts as; development only |
    | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token; only needed to upload photos |
 
 3. Run the migrations and create the first user:

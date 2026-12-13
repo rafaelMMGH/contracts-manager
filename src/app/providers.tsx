@@ -1,7 +1,13 @@
 'use client'
 
-import { SessionProvider } from 'next-auth/react'
+import { useEffect } from 'react'
+import { authClient } from '@/lib/authClient'
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  return <SessionProvider>{children}</SessionProvider>
+  // Renews the session cookie (at most once a day), so active users stay signed in.
+  useEffect(() => {
+    void authClient.getSession().catch(() => {})
+  }, [])
+
+  return children
 }

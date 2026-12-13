@@ -9,11 +9,15 @@ async function main() {
   const user = await prisma.user.upsert({
     where: { email: 'admin@contratos.com' },
     update: {},
-    create: {
-      name: 'Rafael Martinez',
-      email: 'admin@contratos.com',
-      password: hashedPassword,
-    },
+    create: { name: 'Rafael Martinez', email: 'admin@contratos.com' },
+  })
+
+  // Where Better Auth looks for the password.
+  const account = { providerId: 'credential', accountId: user.id }
+  await prisma.account.upsert({
+    where: { providerId_accountId: account },
+    update: {},
+    create: { ...account, userId: user.id, password: hashedPassword },
   })
 
   console.log('Usuario creado:', user.email)

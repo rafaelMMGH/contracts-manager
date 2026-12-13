@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth";
 import { headers } from "next/headers";
 import { userAgent } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getMobileHouses } from "@/lib/mobileHouses";
 import MobileDashboardClient from "./dashboard/MobileDashboardClient";
@@ -40,7 +39,7 @@ function getGreeting(name?: string | null) {
 }
 
 export default async function HomePage() {
-  const [session, h] = await Promise.all([getServerSession(authOptions), headers()]);
+  const [session, h] = await Promise.all([getSession(), headers()]);
   const userId = session!.user.id;
   // Phones only ever see the mobile home: skip the web home and its queries.
   // Other devices get both, since a desktop window can be narrowed below md.

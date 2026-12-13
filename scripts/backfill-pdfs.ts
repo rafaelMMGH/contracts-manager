@@ -4,7 +4,7 @@
  *   DATABASE_URL=... npm run db:backfill-pdfs
  */
 import { PrismaClient } from '@prisma/client'
-import { storeDocument } from '../src/lib/contractDocument'
+import { storeDocument } from '@/lib/contractDocument'
 
 const prisma = new PrismaClient()
 

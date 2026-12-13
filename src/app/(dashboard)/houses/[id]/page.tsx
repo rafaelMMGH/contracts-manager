@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { getMobileHouseDetail } from '@/lib/mobileHouses'
 import MobileHouseDetail from '@/components/mobile/MobileHouseDetail'
@@ -13,7 +12,7 @@ export default async function HouseDetailPage({
   searchParams: Promise<{ contrato?: string; corregir?: string }>
 }) {
   const [{ id }, { contrato, corregir }] = await Promise.all([params, searchParams])
-  const session = await getServerSession(authOptions)
+  const session = await getSession()
   const userId = session!.user.id
 
   const [detail, owners, tenants] = await Promise.all([

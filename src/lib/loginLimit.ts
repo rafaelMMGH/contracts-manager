@@ -1,21 +1,14 @@
 import { clearRateLimit, hitRateLimit, refundRateLimit } from '@/lib/rateLimit'
 
-/** Error code the login page turns into a "wait" message. */
-export const TOO_MANY_ATTEMPTS = 'TooManyAttempts'
-
 const WINDOW_SECONDS = 15 * 60
 /** Per email and network, so a stranger elsewhere can't lock someone out. */
 const MAX_PER_ACCOUNT = 5
 /** Per network, against one password tried on many emails. Offices share an IP. */
 const MAX_PER_IP = 30
 
-type Headers = Record<string, string | string[] | undefined> | undefined
-
 /** Vercel overwrites x-forwarded-for, so clients can't fake it there. */
-export function clientIp(headers: Headers): string {
-  const raw = headers?.['x-forwarded-for']
-  const value = Array.isArray(raw) ? raw[0] : raw
-  return value?.split(',')[0].trim() || 'unknown'
+export function clientIp(headers: Headers | undefined): string {
+  return headers?.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
 }
 
 export function loginLimiter(email: string, ip: string) {

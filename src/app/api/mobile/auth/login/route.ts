@@ -13,12 +13,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Email y contraseña requeridos' }, { status: 400 })
   }
 
-  const user = await prisma.user.findUnique({ where: { email } })
-  if (!user || !user.password) {
+  const user = await prisma.user.findUnique({
+    where: { email: email.trim().toLowerCase() },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      accounts: { where: { providerId: 'credential' }, select: { password: true } },
+    },
+  })
+  const hash = user?.accounts[0]?.password
+  if (!user || !hash) {
     return NextResponse.json({ error: 'Credenciales incorrectas' }, { status: 401 })
   }
 
-  const valid = await bcrypt.compare(password, user.password)
+  const valid = await bcrypt.compare(password, hash)
   if (!valid) {
     return NextResponse.json({ error: 'Credenciales incorrectas' }, { status: 401 })
   }

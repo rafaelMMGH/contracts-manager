@@ -6,6 +6,7 @@ import {
   FileText,
   Home,
   KeyRound,
+  Plug,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const PAGES: { prefix: string; title: string; icon: LucideIcon }[] = [
   { prefix: "/contracts", title: "Contratos", icon: FileText },
   { prefix: "/tenants", title: "Inquilinos", icon: Users },
   { prefix: "/owners", title: "Propietarios", icon: KeyRound },
+  { prefix: "/connections", title: "Conexiones", icon: Plug },
 ];
 
 function getPage(pathname: string) {

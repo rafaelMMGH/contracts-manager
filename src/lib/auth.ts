@@ -1,91 +1,90 @@
-import { NextAuthOptions } from 'next-auth'
-import CredentialsProvider from 'next-auth/providers/credentials'
-import { PrismaAdapter } from '@auth/prisma-adapter'
+import { cimd } from '@better-auth/cimd'
+import { fetchClientMetadataResource } from '@better-auth/cimd/node'
+import { mcp } from '@better-auth/mcp'
+import { betterAuth } from 'better-auth'
+import { prismaAdapter } from 'better-auth/adapters/prisma'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { jwt } from 'better-auth/plugins'
 import bcrypt from 'bcryptjs'
 import { prisma } from './prisma'
-import { clientIp, loginLimiter, TOO_MANY_ATTEMPTS } from './loginLimit'
+import { clientIp, loginLimiter } from './loginLimit'
 
-export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma) as NextAuthOptions['adapter'],
-  session: {
-    strategy: 'jwt',
+const SIGN_IN = '/sign-in/email'
+const DAY = 60 * 60 * 24
+
+const onVercel = process.env.VERCEL === '1'
+/** Previews and the production domain differ from NEXTAUTH_URL. */
+const vercelOrigins = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+].flatMap((host) => (host ? [`https://${host}`] : []))
+
+const baseURL = process.env.NEXTAUTH_URL ?? vercelOrigins[0] ?? 'http://localhost:3000'
+
+/** The connector's address. Its tokens are valid there and nowhere else. */
+export const MCP_URL = new URL('/api/mcp', baseURL).toString()
+export const MCP_SCOPE = 'portfolio:read'
+
+/** Only these apps can ask for access. Each publishes its identity on its own site. */
+const APP_ORIGINS = ['https://claude.ai', 'https://chatgpt.com']
+
+function limiterFor(ctx: { body?: { email?: unknown }; headers?: Headers }) {
+  return loginLimiter(String(ctx.body?.email ?? ''), clientIp(ctx.headers))
+}
+
+export const auth = betterAuth({
+  baseURL,
+  secret: process.env.NEXTAUTH_SECRET,
+  trustedOrigins: vercelOrigins,
+  database: prismaAdapter(prisma, { provider: 'postgresql' }),
+  emailAndPassword: {
+    enabled: true,
+    // Accounts are created by hand; there is no public signup.
+    disableSignUp: true,
+    password: {
+      hash: (password) => bcrypt.hash(password, 12),
+      verify: ({ hash, password }) => bcrypt.compare(password, hash),
+    },
   },
-  pages: {
-    signIn: '/login',
+  // No screen uses these yet.
+  disabledPaths: ['/change-password', '/update-user', '/verify-password', '/token'],
+  session: { expiresIn: 30 * DAY, updateAge: DAY },
+  // Logins have their own limit, below, shared by every server instance.
+  rateLimit: { customRules: { [SIGN_IN]: false } },
+  advanced: {
+    useSecureCookies: onVercel || undefined,
+    database: { generateId: false },
   },
-  providers: [
-    CredentialsProvider({
-      name: 'credentials',
-      credentials: {
-        email: { label: 'Email', type: 'email' },
-        password: { label: 'Contraseña', type: 'password' },
-      },
-      async authorize(credentials, req) {
-        if (!credentials?.email || !credentials?.password) return null
-
-        const limiter = loginLimiter(credentials.email, clientIp(req?.headers))
-        if (!(await limiter.allow())) throw new Error(TOO_MANY_ATTEMPTS)
-
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        })
-
-        if (!user || !user.password) return null
-
-        const passwordMatch = await bcrypt.compare(
-          credentials.password,
-          user.password
-        )
-
-        if (!passwordMatch) return null
-        await limiter.succeeded()
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-        }
-      },
+  plugins: [
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      resource: MCP_URL,
+      loginPage: '/login',
+      consentPage: '/consent',
+      scopes: [MCP_SCOPE, 'offline_access'],
+      // Prisma lists can't be null, which is what Better Auth saves if this is left out.
+      resources: [{ identifier: MCP_URL, name: 'Contratos', allowedScopes: [MCP_SCOPE, 'offline_access'] }],
+      grantTypes: ['authorization_code', 'refresh_token'],
+      // Apps come only from APP_ORIGINS; nobody registers or edits one here.
+      clientPrivileges: () => false,
+      resourcePrivileges: () => false,
+      // All gestores reach us from the same few Claude and ChatGPT servers.
+      rateLimit: { token: { window: 60, max: 300 } },
+    }),
+    cimd({
+      fetchClientMetadataResource,
+      metadataProfile: 'mcp-2026-07-28',
+      isMetadataDocumentUrlAllowed: (url) => APP_ORIGINS.includes(new URL(url).origin),
     }),
   ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id
-        return token
-      }
-
-      if (!token.id && token.sub) {
-        token.id = token.sub
-      }
-
-      // After a DB reseed the JWT can keep a deleted user id; rebind via email.
-      if (token.id) {
-        const byId = await prisma.user.findUnique({
-          where: { id: token.id as string },
-          select: { id: true },
-        })
-        if (byId) return token
-      }
-
-      if (token.email) {
-        const byEmail = await prisma.user.findUnique({
-          where: { email: token.email as string },
-          select: { id: true },
-        })
-        if (byEmail) {
-          token.id = byEmail.id
-          token.sub = byEmail.id
-        }
-      }
-
-      return token
-    },
-    async session({ session, token }) {
-      if (token && session.user) {
-        session.user.id = (token.id as string) || (token.sub as string)
-      }
-      return session
-    },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== SIGN_IN) return
+      if (!(await limiterFor(ctx).allow())) throw new APIError('TOO_MANY_REQUESTS')
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === SIGN_IN && ctx.context.newSession) await limiterFor(ctx).succeeded()
+    }),
   },
-}
+})

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { signIn } from 'next-auth/react'
+import { authClient } from '@/lib/authClient'
 import { useRouter } from 'next/navigation'
 import { Loader2, Building2 } from 'lucide-react'
 import { FormField } from '@/components/SheetForm'
@@ -39,21 +39,22 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    const result = await signIn('credentials', {
-      email,
-      password,
-      redirect: false,
-    })
+    const { data, error } = await authClient.signIn
+      .email({ email, password })
+      .catch(() => ({ data: null, error: { status: 0 } }))
 
     setLoading(false)
 
-    if (result?.error) {
+    if (error) {
       setError(
-        result.error === 'TooManyAttempts'
+        error.status === 429
           ? 'Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.'
-          : 'Correo o contraseña incorrectos'
+          : error.status === 400 || error.status === 401
+            ? 'Correo o contraseña incorrectos'
+            : 'No pudimos iniciar sesión. Inténtalo de nuevo.'
       )
-    } else {
+    } else if (!data?.redirect) {
+      // Coming from Claude or ChatGPT, the client goes on to the consent page by itself.
       router.push('/')
       router.refresh()
     }
